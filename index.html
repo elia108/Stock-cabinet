@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock cabinet dentaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinique, calme, précis — un outil de cabinet
+   IDEA: le tiroir de réserve du cabinet, étiqueté, compté, scanné
+   PICTURE: le tableau de stock lui-même, avec jauges et emplacements
+   COLOUR and TYPE: blanc, sarcelle profond, accent corail ; Manrope
+   LAYOUT: barre d'onglets, bouton Scanner toujours visible, module plein écran */
+:root{color-scheme:light dark;--bg:light-dark(#f6f9f9,#0d1718);--card:light-dark(#fff,#142224);--ink:light-dark(#0f2224,#e4efef);--mut:light-dark(#5b6f71,#93a9ab);--line:light-dark(#dde7e7,#24383a);--tea:light-dark(#0b5f66,#4cc2c4);--tea2:light-dark(#e2f1f1,#173336);--acc:light-dark(#e2553a,#ff8a70);--ok:light-dark(#1d7a4c,#5fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label.file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--tea);color:var(--bg);border-color:var(--tea);font-weight:700}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
+textarea{padding:8px 12px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--tea);color:#fff;padding:18px max(4vw,16px) 0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:800}
+.top p{margin:0;opacity:.85;font-size:14px}
+.kpis{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.kpi b{display:block;font-size:22px;line-height:1}.kpi span{font-size:13px;opacity:.85}
+.scanbtn{background:#fff;color:#0b5f66;border:0;font-weight:800;min-height:48px;padding:0 18px;display:flex;gap:8px;align-items:center}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav button{background:transparent;border:0;color:#fff;opacity:.8;border-radius:10px 10px 0 0;min-height:44px;font-weight:600;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+  <div class="top">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8c4-3 7 0 10 0s6-3 10 0c4 4 1 11 0 15-1 5-2 11-5 11-2 0-2-7-5-7s-3 7-5 7c-3 0-4-6-5-11-1-4-4-11 0-15z" fill="#fff"/><rect x="24" y="22" width="14" height="14" rx="3" fill="#ff8a70"/><path d="M27 29h8M31 25v8" stroke="#fff" stroke-width="2.4"/></svg>
+    <div><h1>Stock Cabinet</h1><p>Achats, stock et factures du cabinet dentaire</p></div>
+    <div class="kpis"><div class="kpis" id="kpis"></div>
+      <button class="scanbtn" id="scanOpen"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M1 1h2v16H1zM5 1h1v16H5zM8 1h3v16H8zM13 1h1v16h-1zM16 1h2v16h-2zM20 1h1v16h-1z" fill="currentColor"/></svg>Scanner</button>
+    </div>
+  </div>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-t="stock" aria-selected="true">Stock</button>
+    <button role="tab" data-t="comp">Comparer les prix</button>
+    <button role="tab" data-t="prev">Prévoir</button>
+    <button role="tab" data-t="cmd">Commande <span id="nbcart"></span></button>
+    <button role="tab" data-t="fact">Factures <span id="nbfact"></span></button>
+  </nav>
+</header>
+
+<style>
+main{padding:22px max(4vw,16px) 48px;max-width:1240px;margin:0 auto}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input[type=search]{flex:1 1 220px}
+.note{font-size:13px;color:var(--mut);margin:0 0 12px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600;background:var(--tea2)}
+tr.low td:first-child{box-shadow:inset 4px 0 var(--acc)}
+.gauge{height:8px;border-radius:5px;background:var(--line);width:110px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--tea)}
+.low .gauge i{background:var(--acc)}
+.qty{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.qty button{min-width:40px;padding:0;font-weight:800}
+.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--acc);color:#fff;white-space:nowrap}
+.tag.ok{background:var(--ok)}.tag.mut{background:var(--mut)}
+.loc{display:inline-block;font-size:13px;padding:2px 8px;border-radius:6px;background:var(--tea2);color:var(--tea);font-weight:600}
+.sub{font-size:13px;color:var(--mut)}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 10px;font-size:20px}
+.total{font-size:32px;font-weight:800;line-height:1.1}
+.offers{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.offer.win .pr{color:var(--ok)}.pr{font-weight:800;font-size:18px;white-space:nowrap;text-align:right}
+.offer a{color:var(--tea);font-size:13px}.badge{font-size:12px;background:var(--ok);color:#fff;border-radius:20px;padding:1px 8px;margin-left:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:16px}
+.stats .card b{display:block;font-size:26px;line-height:1.15}
+label.file{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+label.file.pri{background:var(--tea);color:var(--bg);border-color:var(--tea)}
+label.file input{position:absolute;width:1px;height:1px;opacity:0}
+#save{font-size:13px;color:var(--mut);margin:0 0 12px}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}.kpis{margin-left:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.qty{justify-content:flex-start}}
+</style>
+<main>
+  <p id="save">Chargement de tes données…</p>
+
+  <section id="stock" role="tabpanel">
+    <div class="bar">
+      <input id="q" type="search" placeholder="Chercher un produit, un emplacement ou scanner un code…" aria-label="Chercher un produit">
+      <select id="cat" aria-label="Catégorie"></select>
+      <select id="loc" aria-label="Emplacement"></select>
+      <label class="sub"><input type="checkbox" id="onlyLow" style="min-height:auto"> Seulement à commander</label>
+      <button class="pri" id="addBtn">+ Produit</button>
+    </div>
+    <div id="stockT"></div>
+    <details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">Historique des entrées et sorties</summary><div id="histT" style="margin-top:10px"></div></details>
+  </section>
+
+  <section id="comp" role="tabpanel" hidden>
+    <p class="sub">Vrais prix trouvés sur Internet par Claude le 2 déc. 2026 chez Dentaltix, GACD, Mega Dental et d’autres vendeurs. « ? » = le site ne dit pas si le prix est HT ou TTC. Le meilleur prix est en vert. Les prix TTC sont comparés après avoir retiré 20 % de TVA. Vérifie le prix sur le site avant de commander.</p>
+    <div class="bar"><input id="cq" type="search" placeholder="Chercher un produit…" aria-label="Chercher dans les prix"><select id="cv" aria-label="Fournisseur"></select></div>
+    <div id="compT" class="offers"></div>
+  </section>
+
+  <section id="prev" role="tabpanel" hidden>
+    <div class="bar">
+      <label class="sub">Prévoir pour <select id="days"><option>15</option><option selected>30</option><option>60</option><option>90</option></select> jours</label>
+      <button class="pri" id="autoBtn">Ajouter toutes les suggestions à la commande</button>
+    </div>
+    <div id="prevT"></div>
+  </section>
+
+  <section id="cmd" role="tabpanel" hidden>
+    <div class="grid2">
+      <div id="cartT"></div>
+      <div class="card">
+        <h2>Total</h2>
+        <div class="total num" id="tot">0,00 €</div>
+        <p class="sub" id="eco"></p>
+        <div class="bar" style="margin:0">
+          <button class="pri" id="copyBtn">Copier le bon de commande</button>
+          <button id="recvBtn">Commande reçue</button>
+          <button id="clearBtn">Vider</button>
+        </div>
+        <p class="sub">« Commande reçue » ajoute les quantités au stock et crée une facture « à payer » par vendeur.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="fact" role="tabpanel" hidden>
+    <div class="stats" id="fstats"></div>
+    <div class="bar">
+      <label class="file pri" id="readLbl">Lire une facture (photo)<input type="file" id="readInv" accept="image/*"></label>
+      <button id="newInv">+ Facture à la main</button>
+      <select id="fFilter" aria-label="Filtrer les factures"><option value="">Toutes</option><option value="due">À payer</option><option value="paid">Payées</option></select>
+      <input id="fq" type="search" placeholder="Chercher un fournisseur ou un n°…" aria-label="Chercher une facture">
+      <button id="csvBtn">Copier pour le comptable</button>
+    </div>
+    <p class="sub" id="readMsg"></p>
+    <div id="factT"></div>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:22px;background:var(--card);color:var(--ink);width:min(560px,94vw);max-height:92vh}
+dialog.wide{width:min(900px,96vw)}
+dialog::backdrop{background:#0008}
+dialog form,.dlg{display:grid;gap:10px}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.big{font-size:22px;font-weight:800;line-height:1.2;margin:0}
+.where{font-size:20px;font-weight:800;color:var(--tea);background:var(--tea2);border-radius:12px;padding:12px 14px;margin:0}
+.scanin{font-size:22px;min-height:60px;text-align:center;letter-spacing:.04em}
+.lines td{padding:6px}.lines input,.lines select{min-height:40px;width:100%;padding:0 8px;font-size:15px}
+.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mode button{min-height:64px;font-weight:800;font-size:17px;display:grid;line-height:1.2;padding:6px}
+.mode small{font-weight:600;font-size:12px;opacity:.8}
+.mode button[aria-checked=true][data-m=in]{background:var(--ok);border-color:var(--ok);color:#fff}
+.mode button[aria-checked=true][data-m=out]{background:var(--acc);border-color:var(--acc);color:#fff}
+.mode button[aria-checked=true][data-m=look]{background:var(--tea);border-color:var(--tea);color:var(--bg)}
+.ban{margin:0;padding:10px 14px;border-radius:12px;font-weight:800;font-size:17px;color:#fff}
+.ban.in{background:var(--ok)}.ban.out{background:var(--acc)}.ban.look{background:var(--tea);color:var(--bg)}
+.scanrow{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:end}
+.done{border-radius:12px;padding:12px 14px;border:2px solid var(--ok)}.done.out{border-color:var(--acc)}
+.done b.mv{font-size:20px}
+.mvin{color:var(--ok);font-weight:800}.mvout{color:var(--acc);font-weight:800}
+#scan[data-m=in]{box-shadow:inset 0 6px var(--ok)}#scan[data-m=out]{box-shadow:inset 0 6px var(--acc)}#scan[data-m=look]{box-shadow:inset 0 6px var(--tea)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<dialog id="scan" aria-labelledby="scanT">
+  <div class="dlg">
+    <h2 id="scanT" style="margin:0">Scanner un produit</h2>
+    <div id="scWait" class="dlg">
+      <div class="mode" role="radiogroup" aria-label="Que fais-tu avec ce produit ?">
+        <button type="button" role="radio" data-m="in">Entrée<small>le produit arrive</small></button>
+        <button type="button" role="radio" data-m="out">Sortie<small>le produit est utilisé</small></button>
+        <button type="button" role="radio" data-m="look">Regarder<small>sans rien changer</small></button>
+      </div>
+      <p id="modeBan" class="ban"></p>
+      <div class="scanrow"><input id="scIn" class="scanin" autocomplete="off" placeholder="Scanne avec la douchette…" aria-label="Code-barres"><label>Quantité par scan<input id="scQty" type="number" min="1" value="1"></label></div>
+      <p class="sub" style="margin:0">Le mode reste choisi : tu peux scanner plusieurs produits à la suite. Sans douchette : photo du code-barres, ou tape les chiffres puis Entrée.</p>
+      <div class="row" style="justify-content:flex-start"><label class="file">Photo du code-barres<input type="file" id="scPhoto" accept="image/*" capture="environment"></label></div>
+      <p class="sub" id="scMsg" role="status"></p>
+    </div>
+    <div id="scFound" hidden></div>
+    <div id="scRecent"></div>
+    <div id="scNew" hidden></div>
+    <div class="row"><button id="scClose">Fermer</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form id="f">
+    <h2 style="margin:0" id="dlgT">Produit</h2>
+    <label>Nom<input name="n" required></label>
+    <div class="two">
+      <label>Catégorie<input name="c" list="cats" required></label>
+      <label>Emplacement (où il est rangé)<input name="e" list="locs" placeholder="Ex. Stérilisation – armoire B, tiroir 2"></label>
+    </div>
+    <div class="two">
+      <label>Code(s)-barres, séparés par des virgules<input name="cb" autocomplete="off" placeholder="Scanne ici avec la douchette"></label>
+      <label>Référence<input name="r"></label>
+    </div>
+    <div class="two">
+      <label>Quantité en stock<input name="q" type="number" min="0" required></label>
+      <label>Seuil d'alerte<input name="s" type="number" min="0" required></label>
+    </div>
+    <div class="two">
+      <label>Consommation par semaine<input name="w" type="number" min="0" step="0.1" required></label>
+      <label>Péremption la plus proche<input name="per" type="date"></label>
+    </div>
+    <label>Offres (une par ligne : vendeur ; prix ; HT ou TTC ; lien)<textarea name="p" rows="3" placeholder="Dentaltix ; 12,90 ; HT ; https://…"></textarea></label>
+    <div class="row"><button type="button" id="delBtn" style="margin-right:auto">Supprimer</button><button type="button" id="cancel">Annuler</button><button class="pri">Enregistrer</button></div>
+  </form>
+  <datalist id="cats"></datalist><datalist id="locs"></datalist>
+</dialog>
+
+<dialog id="inv" class="wide" aria-labelledby="invT">
+  <form id="fi">
+    <h2 style="margin:0" id="invT">Facture</h2>
+    <p class="sub" id="invNote"></p>
+    <div class="two">
+      <label>Fournisseur<input name="f" required></label>
+      <label>N° de facture<input name="num"></label>
+    </div>
+    <div class="two">
+      <label>Date<input name="d" type="date" required></label>
+      <label>Échéance (à payer avant)<input name="ech" type="date"></label>
+    </div>
+    <div class="scroll"><table class="lines"><thead><tr><th>Désignation</th><th>Réf.</th><th>Qté</th><th>Prix unit. HT</th><th>Produit du stock</th><th></th></tr></thead><tbody id="lnBody"></tbody></table></div>
+    <div class="row" style="justify-content:flex-start"><button type="button" id="addLine">+ Ligne</button></div>
+    <div class="two">
+      <label>Total HT (€)<input name="ht" type="number" step="0.01" min="0"></label>
+      <label>TVA (€)<input name="tva" type="number" step="0.01" min="0"></label>
+    </div>
+    <div class="two">
+      <label>Total TTC (€)<input name="ttc" type="number" step="0.01" min="0"></label>
+      <label style="align-content:end"><span><input type="checkbox" name="paye" style="min-height:auto"> Déjà payée</span></label>
+    </div>
+    <label id="toStockL"><span><input type="checkbox" name="stockIn" style="min-height:auto"> Ajouter les quantités au stock (lignes liées à un produit)</span></label>
+    <div class="row"><button type="button" id="invDel" style="margin-right:auto">Supprimer</button><button type="button" id="invCancel">Annuler</button><button class="pri">Enregistrer</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const D='https://www.dentaltix.com/fr/';
+const O=(v,d,p,t,u)=>({v,d,p,t,u});
+const SAMPLE=[
+ ['Gants nitrile taille M (boîte de 100)','Hygiène','GN-M100',6,10,4,[
+   O('Dentaltix','Santex, nitrile sans poudre',2.90,'HT',D+'gants-en-nitrile'),
+   O('Pharma GDD','LCH, nitrile non poudrés',3.99,'TTC','https://www.pharma-gdd.com/fr/gants-nitrile-non-poudres-non-steriles-polysem-100-gants'),
+   O('Dentaltix','Unigloves Unicare, taille M',4.34,'HT',D+'unigloves/unicare-gants-souples-en-nitrile-100-pieces'),
+   O('RS Online','Skytec, taille M',8.40,'HT','https://fr.rs-online.com/web/p/gants-jetables/2812942')]],
+ ['Masques chirurgicaux type IIR (boîte de 50)','Hygiène','MC-50',12,8,3,[
+   O('Pharma GDD','Abena / Miklab type IIR (à partir de)',1.49,'TTC','https://www.pharma-gdd.com/fr/selection/prix-bas-masques-chirurgicaux-3-plis-abena'),
+   O('Je vais mieux merci','Masque classe I type IIR',2.95,'TTC','https://www.jevaismieuxmerci.com/fr_FR/masque-chirurgical-classe-i-type-iir-boite-de-50-masques-26206'),
+   O('Brico Dépôt','Lot de 50 masques type IIR',3.90,'TTC','https://www.bricodepot.fr/p/8716382207099/lot-de-50-masques-medicaux-a-elastiques-jetables-type-iir')]],
+ ['Bavoirs patients (500)','Hygiène','BV-500',3,2,0.5,[
+   O('Dentaltix','VIDU, serviettes bavoirs',12.90,'HT',D+'bavoirs-dentaires-jetables'),
+   O('Dentaltix','Euronda Monoart',14.90,'HT',D+'bavoirs-dentaires-jetables'),
+   O('Dentaltix','Medicaline papier-plastique',19.69,'HT',D+'bavoirs-dentaires-jetables')]],
+ ['Composite Filtek Z250 A2 (seringue 4 g)','Restauration','6020A2',5,4,1.5,[
+   O('Dental Promotion (Belgique)','3M Filtek Z250 A2',59.50,'HT','https://www.dentalpromotion.be/fr/3mtm-filtektm-z250-restaurateur-universel-seringue'),
+   O('Dentaltix','Solventum Filtek Z250 A2',61.90,'HT',D+'3m/filtek-z250-composite-universel-4gr'),
+   O('Dentalclick','Filtek Z250 (prix vu pour la teinte C2)',105.07,'?','https://www.dentalclick.fr/filtek-z250-recharge-seringue.html')]],
+ ['Adhésif Scotchbond Universal (flacon 5 ml)','Restauration','41258',2,2,0.4,[
+   O('Gerho','Scotchbond Universal 41258',80.10,'?','https://www.gerho.it/fr/SCOTCHBOND-UNIVERSAL-ADHESIVE-41258-FLACON-5ml/0023208'),
+   O('Dentaltix','Scotchbond Universal 5 ml',85.90,'HT',D+'3m/adhesif-pour-composite-scotchbond-universal-etui-500-u'),
+   O('Dental Good Deal','Scotchbond Universal (bientôt disponible)',97.85,'?','https://www.dentalgooddeal.com/article_scotchbond__universal_3m_169810_92199_64716.html'),
+   O('GACD','Scotchbond Universal 5 ml',129.34,'?','https://www.gacd.fr/article-3008867-scotchbond-universal.html')]],
+ ['Anesthésique articaïne 1/100 000 (50 cartouches)','Anesthésie','AN-ART50',4,3,1,[
+   O('GACD','Ubistesin adrénalinée 1/100 000',32.20,'?','https://www.gacd.fr/article-2003858-ubistesinreg-adrenalinee-au-1-100000-et-1-200000.html')]],
+ ['Aiguilles d\u2019anesthésie (boîte de 100)','Anesthésie','AI-100',2,2,0.6,[
+   O('Dentaltix','VIDU',3.90,'HT',D+'vidu/aiguilles-danesthesie-dentaire-100-pcs'),
+   O('Dentaltix','Clarben Octoplus',5.90,'HT',D+'clarben/octoplus-aiguilles-seringues'),
+   O('Dentaltix','Inibsa Monoprotect 30G',7.90,'HT',D+'inibsa-monoprotect-aiguilles-dentaires-steriles-pour-lanesthesie-100-unites'),
+   O('Dentaltix','Septodont Septoject 30G',9.90,'HT',D+'septodont/septoject-aiguille-sterile-usage-unique-100-pieces')]],
+ ['Alginate (sachet 453 g)','Empreinte','AL-453',3,2,0.5,[
+   O('Dentaltix','Major Alginmajor',6.49,'HT',D+'alginates-dentaires'),
+   O('Dentaltix','Vannini CLIPalgin',6.90,'HT',D+'vannini/alginate-clip'),
+   O('Dentaltix','Zhermack Hydrogum 5',7.80,'HT',D+'zhermack/hydrogum-5-aliginates-453gr-empreinte')]],
+ ['Silicone putty (2 pots de 300 ml)','Empreinte','SI-PUT',1,2,0.4,[
+   O('Dentaltix','VIDU Putty Soft',32.90,'HT',D+'detax/onetime-perfect-putty-systeme-dimpression-2-unites-x-250-ml'),
+   O('Dentaltix','Solventum Express 2 Putty',72.90,'HT',D+'3m/express-2-putty-soft-silicones-empreinte-2x300ml'),
+   O('Dentaltix','Detax Onetime Perfect Putty (2 × 250 ml)',76.59,'HT',D+'detax/onetime-perfect-putty-systeme-dimpression-2-unites-x-250-ml')]],
+ ['Limes rotatives type Protaper (6)','Endodontie','LE-6',9,5,1.2,[
+   O('Dentaltix','VIDU Pro Gold',18.90,'HT',D+'vidu/pro-gold-limes-rotatives-protaper-25-mm-6-pieces'),
+   O('Dentaltix','Maillefer Protaper Gold',46.90,'HT',D+'maillefer/limes-protaper-gold-s-sx-s1-s2-6-unites-0')]],
+ ['Hypochlorite de sodium (flacon d’irrigation)','Endodontie','HY-250',2,2,0.7,[
+   O('Dentaltix','Dentaflux',3.90,'HT',D+'dentaflux/hypochlorite-de-sodium-525-chelatants-1x250ml-endodontie')]],
+ ['Sachets de stérilisation (200)','Stérilisation','SS-200',4,3,1,[
+   O('Dentaltix','VIDU auto-adhésifs',2.90,'HT',D+'vidu/sacs-de-sterilisation-pour-instruments-dentaires-auto-adhesifs-200-unites'),
+   O('Dentaltix','Medicaline auto-adhésifs',5.19,'HT',D+'medicaline/sachets-auto-adhesifs-sterilisant-200u'),
+   O('Dentaltix','Starline auto-adhésifs',5.90,'HT',D+'starline/sachets-auto-ahesifs-steriles-200u'),
+   O('Pharma GDD','Sachets pour autoclave',16.29,'TTC','https://www.pharma-gdd.com/fr/sachets-de-sterilisation-d-instrument-200-sachets')]]
+];
+const G='https://www.gacd.fr/',M='https://www.megadental.fr/';
+const EXTRA={
+ 'GN-M100':[O('GACD','R&S Comfort Gloves, taille M',5.54,'?',G+'gants-nitrile-non-poudres-r-s-100-chap.html'),O('GACD','Medibase noirs, taille M',5.44,'?',G+'gants-nitrile-noir-medibase-100-chapeau.html'),O('Mega Dental','Cybertech nitrile sans poudre',5.39,'TTC',M+'gants_nitrile_sans_poudre.html')],
+ 'MC-50':[O('GACD','Smart type IIR bleus',1.35,'?',G+'usage-unique/masques/masques-chirurgicaux/type-2r.html'),O('Mega Dental','Cybertech élastiques type IIR (parfois en rupture)',3.75,'TTC',M+'masques_elastiques.html')],
+ 'BV-500':[O('GACD','Medibase serviettes plastifiées 3 plis (à partir de)',14.84,'?',G+'serv-plast-45x33cm-medibase-500-chap.html'),O('Mega Dental','Cybertech serviettes plastifiées 3 plis',14.79,'TTC',M+'bavoirs_patient_cybertech.html')],
+ '6020A2':[O('GACD','Filtek Z250 seringue 4 g',102.00,'?',G+'article-2000916-filtek-z250.html')],
+ '41258':[O('Mega Dental','Scotchbond Universal PLUS 5 ml (version Plus)',99.00,'TTC',M+'scotchbond_universal_plus.html')],
+ 'AN-ART50':[O('GACD','Ligasine articaïne 1/100 000 (50 × 1,8 ml)',22.99,'?',G+'anesthesie-et-pharmacie/anesthesie-dentaire/articaine.html')],
+ 'AI-100':[O('GACD','Medibase 30G',6.50,'?',G+'aiguilles-r-s-chapeau-100.html'),O('Mega Dental','Cybertech triple biseau',6.50,'TTC',M+'aiguilles_cybertech.html')],
+ 'AL-453':[O('GACD','Smart Haute Précision',5.65,'?',G+'alginate-haute-precision-smart-453-g.html'),O('GACD','Zhermack Hydrogum 5',9.93,'?',G+'article-3000378-hydrogum-5.html'),O('Mega Dental','Zhermack Hydrogum 5',9.65,'TTC',M+'hydrogum-5-886-9623.html')],
+ 'SI-PUT':[O('GACD','Coltene Président The Original (à partir de)',58.98,'?',G+'empreintes-et-laboratoire/materiaux-empreintes-dentaires/empreinte-silicone/silicone-par-addition-a-melange-manuel.html'),O('GACD','Solventum Express 2 Putty (à partir de)',92.25,'?',G+'article-2000854-express-2-putty.html'),O('Mega Dental','A silicone HP putty soft (2 × 250 ml, à partir de)',40.95,'TTC',M+'prothese/empreintes.html')],
+ 'LE-6':[O('Dentaltix','Micro-Mega One Curve Mini (5 limes)',45.96,'HT',D+'micromega/one-curve-mini-limes-rotatives-niti-steriles-5-pieces')],
+ 'HY-250':[O('GACD','R&S hypochlorite 2,5 % (500 ml)',9.85,'?',G+'sodium-hypochlorite-2-5-r-s-500ml.html'),O('GACD','Access 5,25 % (400 ml)',15.90,'?',G+'sodium-hypochlorite-access-400-ml-chap.html'),O('Mega Dental','Dental Excellence 3 % (500 ml, parfois en rupture)',9.70,'TTC',M+'hypochlorite-de-sodium-3-500ml-979-9527.html'),O('Mega Dental','Dentaflux 5,25 % (250 ml)',12.96,'TTC',M+'hypochlorite-de-sodium-5-25-250-ml-898-3269.html')],
+ 'SS-200':[O('GACD','Smart autocollants 9 × 25,5 cm',6.90,'?',G+'sachets-ste-auto-9x25-5cm-smart-200.html'),O('Mega Dental','Medistock (à partir de)',3.15,'TTC',M+'sachets.html')]
+};
+SAMPLE.forEach(a=>(EXTRA[a[2]]||[]).forEach(o=>a[6].push(o)));
+function migrate(){if((S.pv||0)>=2)return false;S.items.forEach(it=>(EXTRA[it.r]||[]).forEach(o=>{if(!(it.o||[]).some(x=>x.v===o.v&&x.u===o.u))(it.o=it.o||[]).push({...o})}));S.pv=2;return true}
+const LOCS=['Stérilisation – armoire A','Stérilisation – armoire B','Salle 1 – tiroir du bas','Salle 1 – meuble de soins','Réserve – étagère 1','Réserve – étagère 2','Réserve – frigo'];
+const LOCMAP={Hygiène:LOCS[4],Restauration:LOCS[3],Anesthésie:LOCS[2],Empreinte:LOCS[5],Endodontie:LOCS[3],Stérilisation:LOCS[1]};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const toObj=a=>({id:uid(),n:a[0],c:a[1],r:a[2],q:a[3],s:a[4],w:a[5],o:a[6],e:LOCMAP[a[1]]||'',cb:[],per:''});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>(+v||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fdate=s=>{if(!s)return '—';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2200)};
+
+/* ---------- mouvements ---------- */
+function move(it,d,lot,src){if(!d)return null;const before=it.q;it.q=Math.max(0,it.q+d);const real=it.q-before;if(!real)return null;
+  const m={k:uid(),t:Date.now(),id:it.id,n:it.n,d:real,lot:lot||'',src:src||''};S.mv.unshift(m);if(S.mv.length>400)S.mv.length=400;return m}
+function undoMove(m){const it=S.items.find(i=>i.id===m.id);if(it)it.q=Math.max(0,it.q-m.d);S.mv=S.mv.filter(x=>x.k!==m.k)}
+const mvTxt=m=>`<span class="${m.d>0?'mvin':'mvout'}">${m.d>0?'+':'−'}${Math.abs(m.d)}</span>`;
+const hm=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+/* ---------- données ---------- */
+const fresh=()=>({items:SAMPLE.map(toObj),cart:[],fact:[],mv:[],pv:2});
+let S=fresh();
+const norm=d=>{d.items=(d.items||[]).map(i=>({e:'',cb:[],per:'',o:[],...i}));d.cart=d.cart||[];d.fact=d.fact||[];d.mv=d.mv||[];return d};
+try{const d=JSON.parse(localStorage.getItem('stockcab3')||'null');if(d&&d.items){S=norm(d);if(migrate())try{localStorage.setItem('stockcab3',JSON.stringify(S))}catch(e){}}}catch(e){}
+let dbDoc=null,writing=false,again=false,saveT=null;
+function setSave(m){$('save').textContent=m}
+async function flush(){
+  if(!dbDoc)return;
+  if(writing){again=true;return}
+  writing=true;
+  try{await dbDoc.set(JSON.parse(JSON.stringify(S)));setSave('Enregistré dans ton compte Claude : tu retrouves tout sur tes autres appareils.')}
+  catch(e){setSave(e&&e.code==='quota_exceeded'?'Espace de sauvegarde plein : supprime de vieilles factures.':'Enregistré seulement dans ce navigateur pour l’instant.')}
+  writing=false;if(again){again=false;flush()}
+}
+function save(){
+  try{localStorage.setItem('stockcab3',JSON.stringify(S))}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(flush,700);
+}
+(async()=>{
+  try{
+    const db=await claude.use('db'),user=await claude.use('user');
+    const id=user&&await user.id();
+    if(!db||!id){setSave('Enregistré seulement dans ce navigateur.');return}
+    dbDoc=db.collection('data/users/'+id).doc('cabinet');
+    const timer=setTimeout(()=>setSave('Ta sauvegarde en ligne ne répond pas encore. Tes changements restent dans ce navigateur.'),10000);
+    const snap=await dbDoc.get();clearTimeout(timer);
+    if(snap.exists&&snap.data().items){S=norm(JSON.parse(JSON.stringify(snap.data())));if(migrate())flush();try{localStorage.setItem('stockcab3',JSON.stringify(S))}catch(e){}render();setSave('Enregistré dans ton compte Claude : tu retrouves tout sur tes autres appareils.')}
+    else flush();
+  }catch(e){setSave('Enregistré seulement dans ce navigateur.')}
+})();
+
+/* ---------- calculs ---------- */
+const ht=o=>o.t==='TTC'?o.p/1.2:o.p;
+const best=it=>{let b=-1;(it.o||[]).forEach((o,i)=>{if(o.p>0&&(b<0||ht(o)<ht(it.o[b])))b=i});return b};
+const bestP=it=>{const b=best(it);return b<0?0:ht(it.o[b])};
+const low=it=>it.q<=it.s;
+const daysLeft=it=>it.w>0?Math.floor(it.q/(it.w/7)):Infinity;
+const sugg=it=>{const d=+$('days').value;return Math.max(0,Math.ceil(it.w/7*d+it.s-it.q))};
+const invHT=f=>f.ht||f.lignes.reduce((a,l)=>a+l.q*l.pu,0);
+const invTTC=f=>f.ttc||invHT(f)+(f.tva||invHT(f)*0.2);
+const late=f=>!f.paye&&f.ech&&f.ech<today();
+
+/* ---------- codes-barres ---------- */
+function parseCode(raw){
+  let s=String(raw||'').replace(/^\][A-Za-z]\d/,'').trim();
+  const out={raw:s,gtin:'',lot:'',per:''};
+  const GS='\x1d';
+  if(/^\(01\)/.test(s)){s=s.replace(/\((\d{2,4})\)/g,(m,a,i)=>(i?GS:'')+a)}
+  if(/^01\d{14}/.test(s)){
+    let i=0;
+    while(i<s.length){
+      if(s[i]===GS){i++;continue}
+      const ai=s.slice(i,i+2);i+=2;
+      if(ai==='01'){out.gtin=s.slice(i,i+14);i+=14}
+      else if(ai==='17'||ai==='11'){const v=s.slice(i,i+6);i+=6;if(ai==='17'){const d=v.slice(4)==='00'?'28':v.slice(4);out.per='20'+v.slice(0,2)+'-'+v.slice(2,4)+'-'+d}}
+      else{const e=s.indexOf(GS,i);const v=e<0?s.slice(i):s.slice(i,e);if(ai==='10')out.lot=v;i=e<0?s.length:e}
+    }
+  }
+  const g=out.gtin||s;
+  out.key=/^\d{8,14}$/.test(g)?g.replace(/^0+/,''):g.toLowerCase();
+  return out;
+}
+const findByCode=c=>S.items.find(it=>(it.cb||[]).some(x=>parseCode(x).key===c.key)||(it.r&&it.r.toLowerCase()===c.raw.toLowerCase()));
+let zx=null;
+async function decodePhoto(file){
+  if('BarcodeDetector' in window){
+    try{const bd=new BarcodeDetector();const r=await bd.detect(await createImageBitmap(file));if(r[0])return r[0].rawValue}catch(e){}
+  }
+  if(!zx){
+    zx=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=ko;document.head.append(s)});
+  }
+  const Z=await zx;const url=URL.createObjectURL(file);
+  try{const hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);const r=await new Z.BrowserMultiFormatReader(hints).decodeFromImageUrl(url);return r.getText()}
+  finally{URL.revokeObjectURL(url)}
+}
+
+/* ---------- Claude (lecture d'images) ---------- */
+let samp=null;
+(async()=>{try{samp=await claude.use('sample');const L=samp&&await samp.limits().catch(()=>null);if(!L||!L.images){samp=null}}catch(e){samp=null}
+  if(!samp){$('readLbl').hidden=true}refreshAiBtns()})();
+function refreshAiBtns(){document.querySelectorAll('.ai').forEach(b=>b.hidden=!samp)}
+const aiErr=e=>({not_granted:'Tu as refusé l’accès à Claude pour cette page.',rate_limited:'Trop de demandes, réessaie dans un moment.',image_rejected:'Photo illisible ou trop grande, essaie une autre photo.',invalid_json:'Claude n’a pas su lire cette photo. Essaie une photo plus nette.'}[e&&e.code]||'La lecture a échoué. Réessaie avec une photo plus nette.');
+
+/* ---------- rendu ---------- */
+function kpis(){
+  const lows=S.items.filter(low).length;
+  const val=S.items.reduce((a,it)=>a+it.q*bestP(it),0);
+  const due=S.fact.filter(f=>!f.paye).reduce((a,f)=>a+invTTC(f),0);
+  $('kpis').innerHTML=`<div class="kpi"><b>${lows}</b><span>sous le seuil</span></div><div class="kpi"><b>${eur(val)}</b><span>stock (HT)</span></div><div class="kpi"><b>${eur(due)}</b><span>à payer</span></div>`;
+  const n=S.cart.reduce((a,c)=>a+c.k,0);$('nbcart').textContent=n?`(${n})`:'';
+  const nf=S.fact.filter(f=>!f.paye).length;$('nbfact').textContent=nf?`(${nf})`:'';
+}
+function stock(){
+  const cats=[...new Set(S.items.map(i=>i.c))].sort(),locs=[...new Set([...LOCS,...S.items.map(i=>i.e).filter(Boolean)])].sort();
+  const cc=$('cat').value,cl=$('loc').value;
+  $('cat').innerHTML='<option value="">Toutes catégories</option>'+cats.map(c=>`<option ${c===cc?'selected':''}>${esc(c)}</option>`).join('');
+  $('loc').innerHTML='<option value="">Tous emplacements</option>'+locs.map(c=>`<option ${c===cl?'selected':''}>${esc(c)}</option>`).join('');
+  $('cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  $('locs').innerHTML=locs.map(c=>`<option value="${esc(c)}">`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const rows=S.items.filter(it=>(!q||(it.n+' '+it.r+' '+it.e+' '+(it.cb||[]).join(' ')).toLowerCase().includes(q))&&(!cc||it.c===cc)&&(!cl||it.e===cl)&&(!$('onlyLow').checked||low(it)));
+  if(!rows.length){$('stockT').innerHTML='<div class="card empty">Aucun produit. Change la recherche ou ajoute un produit.</div>';return}
+  $('stockT').innerHTML=`<table class="stack"><thead><tr><th>Produit</th><th>Emplacement</th><th>Niveau</th><th class="num">Stock</th><th></th></tr></thead><tbody>`+rows.map(it=>{
+    const pct=Math.min(100,it.s?it.q/(it.s*2)*100:100);
+    const perSoon=it.per&&it.per<=addDays(60);
+    return `<tr class="${low(it)?'low':''}"><td><b>${esc(it.n)}</b><div class="sub">${esc(it.c)}${it.cb&&it.cb.length?' · code-barres enregistré':' · pas de code-barres'}${it.per?` · périme le ${fdate(it.per)}`:''}</div></td>
+    <td>${it.e?`<span class="loc">${esc(it.e)}</span>`:'<span class="sub">Non rangé</span>'}</td>
+    <td><div class="gauge"><i style="width:${pct}%"></i></div>${low(it)?'<span class="tag">À commander</span> ':''}${perSoon?'<span class="tag mut">Péremption proche</span>':''}</td>
+    <td><div class="qty"><button data-a="m" data-id="${it.id}" aria-label="Retirer un">−</button><b class="num" style="min-width:2ch">${it.q}</b><button data-a="p" data-id="${it.id}" aria-label="Ajouter un">+</button></div></td>
+    <td><button data-a="e" data-id="${it.id}">Modifier</button></td></tr>`}).join('')+'</tbody></table>';
+}
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function comp(){
+  const q=$('cq').value.trim().toLowerCase();
+  const vs=[...new Set(S.items.flatMap(it=>(it.o||[]).map(o=>o.v)))].sort(),cv=$('cv').value;
+  $('cv').innerHTML='<option value="">Tous les fournisseurs</option>'+vs.map(v=>`<option ${v===cv?'selected':''}>${esc(v)}</option>`).join('');
+  const list=S.items.filter(it=>!q||it.n.toLowerCase().includes(q));
+  if(!list.length){$('compT').innerHTML='<div class="card empty">Aucun produit trouvé.</div>';return}
+  $('compT').innerHTML=list.map(it=>{
+    const b=best(it);
+    const os=(it.o||[]).map((o,i)=>({o,i})).filter(x=>!cv||x.o.v===cv).sort((x,y)=>ht(x.o)-ht(y.o));
+    const vals=os.map(x=>ht(x.o));const gap=vals.length>1?vals[vals.length-1]-vals[0]:0;
+    return `<div class="card"><h2 style="font-size:17px;margin:0">${esc(it.n)}</h2><p class="sub" style="margin:2px 0 6px">${os.length} offre${os.length>1?'s':''}${gap?` · écart ${eur(gap)} HT`:''}</p>`+
+    (os.length?os.map(({o,i})=>{const u=safeUrl(o.u);return `<div class="offer ${i===b?'win':''}"><div><b>${esc(o.v)}</b>${i===b?'<span class="badge">Meilleur prix</span>':''}<div class="sub">${esc(o.d)}</div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Voir sur le site ↗</a>`:''}</div>
+      <div style="text-align:right"><div class="pr">${eur(o.p)} <span class="sub">${o.t==='?'?'':esc(o.t)}</span></div><button data-a="c" data-id="${it.id}" data-o="${i}">Ajouter</button></div></div>`}).join(''):'<p class="sub">Pas encore de prix. Ajoute une offre avec « Modifier ».</p>')+'</div>'}).join('');
+}
+function prev(){
+  const rows=[...S.items].sort((a,b)=>daysLeft(a)-daysLeft(b));
+  $('prevT').innerHTML=`<p class="sub">Calcul : consommation par jour × nombre de jours + seuil de sécurité − stock actuel.</p><table class="stack"><thead><tr><th>Produit</th><th class="num">Conso / sem.</th><th class="num">Jours restants</th><th>Rupture prévue</th><th class="num">À commander</th><th></th></tr></thead><tbody>`+rows.map(it=>{
+    const dl=daysLeft(it);const s=sugg(it);
+    return `<tr class="${dl<14?'low':''}"><td>${esc(it.n)}</td><td class="num">${it.w}</td><td class="num">${dl===Infinity?'∞':dl+' j'}</td><td>${dl===Infinity?'—':fdate(addDays(dl))}</td><td class="num"><b>${s}</b></td><td>${s&&best(it)>=0?`<button data-a="s" data-id="${it.id}">Ajouter</button>`:''}</td></tr>`}).join('')+'</tbody></table>';
+}
+function cartLines(){return S.cart.map(c=>({c,it:S.items.find(i=>i.id===c.id)})).filter(x=>x.it&&x.it.o&&x.it.o[x.c.o])}
+function cmd(){
+  const lines=cartLines();
+  if(!lines.length){$('cartT').innerHTML='<div class="card empty">La commande est vide. Ajoute des produits depuis « Comparer » ou « Prévoir ».</div>';$('tot').textContent=eur(0);$('eco').textContent='';return}
+  let tot=0,worst=0;
+  $('cartT').innerHTML=`<table class="stack"><thead><tr><th>Produit</th><th>Vendeur</th><th class="num">Qté</th><th class="num">Sous-total HT</th><th></th></tr></thead><tbody>`+lines.map(({c,it})=>{
+    const pr=ht(it.o[c.o]);tot+=pr*c.k;worst+=Math.max(...it.o.map(ht))*c.k;
+    return `<tr><td>${esc(it.n)}</td><td><select data-a="f" data-id="${it.id}" aria-label="Vendeur">${it.o.map((o,i)=>`<option value="${i}" ${i===c.o?'selected':''}>${esc(o.v)} – ${eur(o.p)}</option>`).join('')}</select></td>
+    <td><input type="number" min="1" value="${c.k}" data-a="k" data-id="${it.id}" style="width:80px" aria-label="Quantité"></td><td class="num">${eur(pr*c.k)}</td><td><button data-a="x" data-id="${it.id}" aria-label="Retirer">✕</button></td></tr>`}).join('')+'</tbody></table>';
+  $('tot').textContent=eur(tot)+' HT';
+  $('eco').textContent=worst>tot?`Économie de ${eur(worst-tot)} HT par rapport aux offres les plus chères.`:'';
+}
+function fact(){
+  const t=today(),y=t.slice(0,4),m=t.slice(0,7);
+  const due=S.fact.filter(f=>!f.paye),lateN=S.fact.filter(late).length;
+  const month=S.fact.filter(f=>(f.d||'').startsWith(m)).reduce((a,f)=>a+invHT(f),0);
+  const year=S.fact.filter(f=>(f.d||'').startsWith(y)).reduce((a,f)=>a+invHT(f),0);
+  $('fstats').innerHTML=`<div class="card"><span class="sub">À payer</span><b>${eur(due.reduce((a,f)=>a+invTTC(f),0))}</b><span class="sub">${due.length} facture${due.length>1?'s':''}${lateN?` · <span style="color:var(--acc);font-weight:700">${lateN} en retard</span>`:''}</span></div>
+  <div class="card"><span class="sub">Achats ce mois-ci</span><b>${eur(month)}</b><span class="sub">HT</span></div>
+  <div class="card"><span class="sub">Achats en ${y}</span><b>${eur(year)}</b><span class="sub">HT</span></div>`;
+  const fl=$('fFilter').value,q=$('fq').value.trim().toLowerCase();
+  const rows=[...S.fact].filter(f=>(!fl||(fl==='due'?!f.paye:f.paye))&&(!q||(f.f+' '+f.num).toLowerCase().includes(q))).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  if(!rows.length){$('factT').innerHTML=`<div class="card empty">${S.fact.length?'Aucune facture ne correspond.':'Pas encore de facture. Prends en photo une facture fournisseur : Claude la lit et remplit tout.'}</div>`;return}
+  $('factT').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Fournisseur</th><th>N°</th><th class="num">Total TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead><tbody>`+rows.map(f=>`<tr>
+   <td>${fdate(f.d)}</td><td><b>${esc(f.f)}</b><div class="sub">${f.lignes.length} ligne${f.lignes.length>1?'s':''}${f.src==='photo'?' · lue par Claude':f.src==='commande'?' · depuis une commande':''}</div></td><td>${esc(f.num)||'<span class="sub">à compléter</span>'}</td>
+   <td class="num"><b>${eur(invTTC(f))}</b></td><td>${fdate(f.ech)}</td>
+   <td><button data-a="pay" data-id="${f.id}">${f.paye?'<span class="tag ok">Payée</span>':late(f)?'<span class="tag">En retard</span>':'<span class="tag mut">À payer</span>'}</button></td>
+   <td><button data-a="fe" data-id="${f.id}">Ouvrir</button></td></tr>`).join('')+'</tbody></table>';
+}
+function hist(){
+  const rows=S.mv.slice(0,100);
+  $('histT').innerHTML=rows.length?`<table class="stack"><thead><tr><th>Quand</th><th>Produit</th><th class="num">Mouvement</th><th>Comment</th><th></th></tr></thead><tbody>`+rows.map(m=>`<tr><td>${hm(m.t)}</td><td>${esc(m.n)}${m.lot?`<div class="sub">Lot ${esc(m.lot)}</div>`:''}</td><td class="num">${mvTxt(m)}</td><td class="sub">${esc({scan:'Scan',bouton:'Bouton + / −',commande:'Commande reçue',facture:'Facture'}[m.src]||'')}</td><td><button data-a="undo" data-k="${m.k}">Annuler</button></td></tr>`).join('')+'</tbody></table>':'<p class="sub">Aucun mouvement pour l’instant.</p>';
+}
+function render(){kpis();stock();comp();prev();cmd();fact();hist()}
+
+/* ---------- onglets ---------- */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.t);
+  try{localStorage.setItem('stockcabTab',b.dataset.t)}catch(e){}});
+try{const t=localStorage.getItem('stockcabTab');if(t)document.querySelector(`#tabs [data-t="${t}"]`)?.click()}catch(e){}
+
+/* ---------- actions ---------- */
+function addCart(id,o,q){const ex=S.cart.find(c=>c.id===id);if(ex){ex.o=o;ex.k+=q}else S.cart.push({id,o,k:q});save();render();toast('Ajouté à la commande')}
+document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const it=S.items.find(i=>i.id===b.dataset.id),a=b.dataset.a;
+  if(a==='p'){move(it,1,'','bouton');save();render()}
+  if(a==='m'&&it.q>0){move(it,-1,'','bouton');save();render()}
+  if(a==='e')openDlg(it);
+  if(a==='c')addCart(it.id,+b.dataset.o,Math.max(1,sugg(it)));
+  if(a==='s')addCart(it.id,best(it),sugg(it));
+  if(a==='x'){S.cart=S.cart.filter(c=>c.id!==b.dataset.id);save();render()}
+  if(a==='pay'){const f=S.fact.find(x=>x.id===b.dataset.id);f.paye=!f.paye;save();render();toast(f.paye?'Facture marquée payée':'Facture marquée à payer')}
+  if(a==='fe')openInv(S.fact.find(x=>x.id===b.dataset.id));
+  if(a==='undo'){const m=S.mv.find(x=>x.k===b.dataset.k);if(m){undoMove(m);save();render();toast('Mouvement annulé')}}
+});
+document.querySelector('main').addEventListener('change',e=>{
+  const el=e.target;const c=S.cart.find(x=>x.id===el.dataset.id);
+  if(el.dataset.a==='f'&&c){c.o=+el.value;save();render()}
+  if(el.dataset.a==='k'&&c){c.k=Math.max(1,parseInt(el.value)||1);save();render()}
+});
+['q','cat','loc','onlyLow'].forEach(id=>$(id).addEventListener('input',stock));
+['fFilter','fq'].forEach(id=>$(id).addEventListener('input',fact));
+$('cq').addEventListener('input',comp);$('cv').addEventListener('input',comp);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('q').value.trim()){const v=$('q').value.trim();$('q').value='';stock();openScan();handleCode(v)}});
+$('days').addEventListener('change',prev);
+$('autoBtn').addEventListener('click',()=>{let n=0;S.items.forEach(it=>{const s=sugg(it),b=best(it);if(s&&b>=0){const ex=S.cart.find(c=>c.id===it.id);if(ex){ex.k=s;ex.o=b}else S.cart.push({id:it.id,o:b,k:s});n++}});save();render();toast(n?`${n} produits ajoutés au meilleur prix`:'Rien à commander')});
+$('clearBtn').addEventListener('click',()=>{S.cart=[];save();render()});
+$('recvBtn').addEventListener('click',()=>{
+  const lines=cartLines();if(!lines.length)return;
+  const by={};
+  lines.forEach(({c,it})=>{const o=it.o[c.o];move(it,c.k,'','commande');(by[o.v]=by[o.v]||[]).push({des:it.n,ref:it.r,q:c.k,pu:+ht(o).toFixed(2),pid:it.id})});
+  Object.entries(by).forEach(([v,l])=>{const h=l.reduce((a,x)=>a+x.q*x.pu,0);S.fact.push({id:uid(),f:v,num:'',d:today(),ech:addDays(30),lignes:l,ht:+h.toFixed(2),tva:+(h*0.2).toFixed(2),ttc:+(h*1.2).toFixed(2),paye:false,src:'commande'})});
+  S.cart=[];save();render();toast(`Stock mis à jour · ${Object.keys(by).length} facture(s) créée(s)`);
+});
+$('copyBtn').addEventListener('click',async()=>{
+  const by={};cartLines().forEach(({c,it})=>{const o=it.o[c.o];(by[o.v]=by[o.v]||[]).push(`- ${c.k} × ${it.n} (${o.d}) : ${eur(o.p*c.k)} ${o.t==='?'?'':o.t}${o.u?'\n  '+o.u:''}`)});
+  const txt='Bon de commande – '+new Date().toLocaleDateString('fr-FR')+'\n\n'+Object.entries(by).map(([f,l])=>f+'\n'+l.join('\n')).join('\n\n')+'\n\nTotal : '+$('tot').textContent;
+  try{await navigator.clipboard.writeText(txt);toast('Bon de commande copié')}catch(e){toast('Copie refusée par le navigateur')}
+});
+$('csvBtn').addEventListener('click',async()=>{
+  const rows=[['Date','Fournisseur','N°','HT','TVA','TTC','Échéance','Statut']].concat([...S.fact].sort((a,b)=>(a.d||'').localeCompare(b.d||'')).map(f=>[f.d,f.f,f.num,invHT(f).toFixed(2),(invTTC(f)-invHT(f)).toFixed(2),invTTC(f).toFixed(2),f.ech||'',f.paye?'Payée':'À payer']));
+  const txt=rows.map(r=>r.map(x=>{x=String(x??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(';')).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Tableau copié : colle-le dans Excel ou envoie-le au comptable')}catch(e){toast('Copie refusée par le navigateur')}
+});
+
+/* ---------- fiche produit ---------- */
+let editing=null;
+function openDlg(it,pre){editing=it||null;const f=$('f');$('dlgT').textContent=it?'Modifier le produit':'Nouveau produit';$('delBtn').hidden=!it;
+  const v=it||pre||{};
+  f.n.value=v.n||'';f.c.value=v.c||'';f.e.value=v.e||'';f.r.value=v.r||'';f.cb.value=(v.cb||[]).join(', ');
+  f.q.value=v.q??0;f.s.value=v.s??1;f.w.value=v.w??1;f.per.value=v.per||'';
+  f.p.value=(v.o||[]).map(o=>[o.v,String(o.p).replace('.',','),o.t,o.u].join(' ; ')).join('\n');
+  stock();$('dlg').showModal()}
+$('addBtn').addEventListener('click',()=>openDlg());
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('delBtn').addEventListener('click',()=>{if(!editing)return;S.items=S.items.filter(i=>i!==editing);S.cart=S.cart.filter(c=>c.id!==editing.id);save();render();$('dlg').close();toast('Produit supprimé')});
+$('f').cb.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('f');if(f.cb.value&&!/,\s*$/.test(f.cb.value))f.cb.value+=', '}});
+$('f').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  const o=f.p.value.split('\n').map(l=>l.split(';').map(x=>x.trim())).filter(p=>p[0]&&num(p[1])>0)
+    .map(p=>({v:p[0],d:'',p:num(p[1]),t:/ttc/i.test(p[2]||'')?'TTC':/ht/i.test(p[2]||'')?'HT':'?',u:safeUrl(p[3])}));
+  const old=editing?editing.o||[]:[];o.forEach(x=>{const m=old.find(y=>y.v===x.v&&y.u===x.u);if(m)x.d=m.d});
+  const cb=[...new Set(f.cb.value.split(',').map(x=>x.trim()).filter(Boolean))];
+  const d={n:f.n.value.trim(),c:f.c.value.trim(),e:f.e.value.trim(),r:f.r.value.trim(),cb,q:+f.q.value,s:+f.s.value,w:+f.w.value,per:f.per.value,o};
+  if(editing){Object.assign(editing,d);S.cart=S.cart.filter(c=>c.id!==editing.id||c.o<o.length)}else S.items.push({id:uid(),...d});
+  save();render();$('dlg').close();toast('Enregistré')});
+
+/* ---------- scanner ---------- */
+let lastScan=null;
+let mode='look';try{mode=localStorage.getItem('scmode')||'look'}catch(e){}
+const BAN={in:'Mode ENTRÉE : chaque scan ajoute au stock',out:'Mode SORTIE : chaque scan retire du stock',look:'Mode REGARDER : le scan montre le produit, sans rien changer'};
+function setMode(m){mode=m;try{localStorage.setItem('scmode',m)}catch(e){}
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));
+  $('modeBan').className='ban '+m;$('modeBan').textContent=BAN[m];$('scan').dataset.m=m;$('scIn').focus()}
+document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+function scState(s){$('scWait').hidden=s==='new';$('scFound').hidden=s!=='found';$('scNew').hidden=s!=='new';$('scRecent').hidden=s==='new'}
+function recent(){const r=S.mv.filter(m=>m.src==='scan').slice(0,4);$('scRecent').innerHTML=r.length?'<p class="sub" style="margin:4px 0 0">Derniers scans : '+r.map(m=>`${esc(m.n)} ${mvTxt(m)}`).join(' · ')+'</p>':''}
+function openScan(){scState('wait');$('scMsg').textContent='';$('scIn').value='';setMode(mode);recent();if(!$('scan').open)$('scan').showModal();setTimeout(()=>$('scIn').focus(),30)}
+$('scanOpen').addEventListener('click',openScan);
+$('scClose').addEventListener('click',()=>$('scan').close());
+$('scIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=$('scIn').value;if(v.trim())handleCode(v)}});
+$('scPhoto').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  $('scMsg').textContent='Lecture du code-barres…';
+  try{const v=await decodePhoto(file);if(v)handleCode(v);else $('scMsg').textContent='Aucun code-barres trouvé. Rapproche-toi et évite les reflets.'}
+  catch(err){$('scMsg').textContent='Aucun code-barres trouvé sur la photo. Rapproche-toi, ou tape les chiffres écrits sous le code.'}
+});
+function handleCode(raw){
+  const c=parseCode(raw);lastScan=c;
+  const it=findByCode(c);
+  $('scIn').value='';$('scMsg').textContent='';
+  if(it)applyScan(it,c);else showNew(c);
+}
+function applyScan(it,c){
+  if(mode==='look'){showFound(it,c);return}
+  const q=Math.max(1,parseInt($('scQty').value)||1);
+  const m=move(it,mode==='in'?q:-q,c.lot,'scan');
+  if(mode==='in'&&c.per&&(!it.per||c.per<it.per))it.per=c.per;
+  save();render();scState('found');recent();
+  $('scFound').innerHTML=m?`<div class="done ${mode}"><b class="mv">${mode==='in'?'Entrée':'Sortie'} ${mvTxt(m)} · ${esc(it.n)}</b>
+    <p style="margin:4px 0 0">${mode==='in'?'À ranger : ':'Pris dans : '}<b>${esc(it.e||'emplacement pas indiqué')}</b> · stock maintenant <b>${it.q}</b> ${low(it)?'<span class="tag">À commander</span>':''}</p>
+    ${c.lot||c.per?`<p class="sub" style="margin:2px 0 0">${[c.lot?'Lot '+esc(c.lot):'',c.per?'périme le '+fdate(c.per):''].filter(Boolean).join(' · ')}</p>`:''}
+    <div class="row" style="justify-content:flex-start"><button id="scUndo">Annuler (erreur)</button><button id="scEdit2">Modifier la fiche</button></div></div>`
+    :`<div class="done out"><b class="mv">${esc(it.n)} : le stock est déjà à 0</b><p class="sub" style="margin:4px 0 0">Rien n’a été retiré. Corrige le stock avec « Modifier la fiche ».</p><div class="row" style="justify-content:flex-start"><button id="scEdit2">Modifier la fiche</button></div></div>`;
+  if(m)$('scUndo').onclick=()=>{undoMove(m);save();render();recent();$('scFound').innerHTML='<p class="sub">Mouvement annulé.</p>';$('scIn').focus()};
+  $('scEdit2').onclick=()=>{$('scan').close();openDlg(it)};
+  toast(m?`${mode==='in'?'Entrée':'Sortie'} : ${it.n} (stock ${it.q})`:'Stock déjà à 0');
+  $('scIn').focus();
+}
+function showFound(it,c){
+  scState('found');
+  const extra=[c.lot?`Lot ${esc(c.lot)}`:'',c.per?`périme le ${fdate(c.per)}`:''].filter(Boolean).join(' · ');
+  $('scFound').innerHTML=`<p class="big">${esc(it.n)}</p>
+   <p class="where">${it.e?'Rangé : '+esc(it.e):'Emplacement pas encore indiqué'}</p>
+   <p style="margin:0">En stock : <b>${it.q}</b> ${low(it)?'<span class="tag">À commander</span>':''}</p>
+   ${extra?`<p class="sub" style="margin:0">${extra}</p>`:''}
+   <div class="two"><label>Combien ?<input id="scQ" type="number" min="1" value="1"></label><span></span></div>
+   <div class="row" style="justify-content:flex-start"><button id="scOut">Sortir du stock</button><button id="scInB">Entrer en stock</button><button id="scEdit">Modifier / ranger ailleurs</button><button class="pri" id="scNext">Scanner un autre</button></div>`;
+  const qv=()=>Math.max(1,parseInt($('scQ').value)||1);
+  $('scOut').onclick=()=>{move(it,-qv(),c.lot,'scan');save();render();toast(`Sortie : ${it.n} (reste ${it.q})`);openScan()};
+  $('scInB').onclick=()=>{move(it,qv(),c.lot,'scan');if(c.per&&(!it.per||c.per<it.per))it.per=c.per;save();render();toast(`Entrée : ${it.n} (stock ${it.q})`);openScan()};
+  $('scEdit').onclick=()=>{$('scan').close();openDlg(it)};
+  $('scNext').onclick=openScan;
+  $('scNext').focus();
+}
+function showNew(c){
+  scState('new');
+  $('scNew').innerHTML=`<p class="big">Code inconnu</p><p class="sub" style="margin:0">${esc(c.gtin||c.raw)}${c.lot?' · lot '+esc(c.lot):''}${c.per?' · périme le '+fdate(c.per):''}</p>
+   <p style="margin:6px 0 0">Ce code n'est lié à aucun produit. Il suffit de le faire une seule fois : ensuite, le scan suffira.</p>
+   <label>Lier à un produit existant<select id="scLink"><option value="">Choisir…</option>${[...S.items].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>`<option value="${i.id}">${esc(i.n)}${i.e?' — '+esc(i.e):''}</option>`).join('')}</select></label>
+   <div class="row" style="justify-content:flex-start"><button class="pri" id="scLinkB">Lier ce code</button></div>
+   <p style="margin:8px 0 0"><b>Ou nouveau produit :</b></p>
+   <div class="row" style="justify-content:flex-start"><label class="file ai">Photo de la boîte (Claude remplit la fiche)<input type="file" id="scBox" accept="image/*" capture="environment"></label><button id="scManual">Remplir à la main</button><button id="scNext2">Scanner un autre</button></div>
+   <p class="sub" id="scBoxMsg" role="status"></p>`;
+  refreshAiBtns();
+  const base={cb:[c.gtin||c.raw],per:c.per,q:0,s:1,w:1};
+  $('scLinkB').onclick=()=>{const it=S.items.find(i=>i.id===$('scLink').value);if(!it){toast('Choisis un produit');return}
+    it.cb=[...new Set([...(it.cb||[]),c.gtin||c.raw])];save();render();toast('Code lié à '+it.n);applyScan(it,c)};
+  $('scManual').onclick=()=>{$('scan').close();openDlg(null,base)};
+  $('scNext2').onclick=openScan;
+  $('scBox').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';if(!file||!samp)return;
+    $('scBoxMsg').textContent='Claude lit la boîte… (10 à 40 secondes)';
+    try{
+      const cats=[...new Set(S.items.map(i=>i.c))];
+      const r=await samp.json(`Tu aides un cabinet dentaire à ranger son stock. Voici la photo d'un produit (boîte ou étiquette). Lis ce qui est écrit dessus.
+Réponds seulement avec un objet JSON :
+{"nom": "nom court et clair du produit avec marque, teinte/taille et contenance, en français", "categorie": "une de : ${cats.join(', ')} ou une autre catégorie courte", "reference": "référence fabricant si visible sinon vide", "lot": "numéro de lot si visible sinon vide", "peremption": "date de péremption au format AAAA-MM-JJ si visible sinon vide"}
+Exemple : {"nom":"Gants nitrile Unigloves taille M (boîte de 100)","categorie":"Hygiène","reference":"GS0033","lot":"","peremption":"2028-05-31"}
+N'invente rien : laisse vide ce qui n'est pas lisible.`,{images:[file],modelTier:'default'});
+      $('scan').close();
+      openDlg(null,{...base,n:String(r.nom||''),c:String(r.categorie||''),r:String(r.reference||''),per:/^\d{4}-\d{2}-\d{2}$/.test(r.peremption||'')?r.peremption:base.per});
+      toast('Fiche remplie par Claude : vérifie et indique l’emplacement');
+      $('f').e.focus();
+    }catch(err){$('scBoxMsg').textContent=aiErr(err)}
+  };
+}
+
+/* ---------- factures ---------- */
+let invEditing=null;
+function lineRow(l){
+  const opts='<option value="">— aucun —</option>'+[...S.items].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>`<option value="${i.id}" ${l.pid===i.id?'selected':''}>${esc(i.n)}</option>`).join('');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td style="min-width:180px"><input data-k="des" value="${esc(l.des)}" aria-label="Désignation"></td><td style="min-width:90px"><input data-k="ref" value="${esc(l.ref)}" aria-label="Référence"></td><td style="width:80px"><input data-k="q" type="number" min="0" step="1" value="${+l.q||0}" aria-label="Quantité"></td><td style="width:110px"><input data-k="pu" type="number" min="0" step="0.01" value="${+l.pu||0}" aria-label="Prix unitaire HT"></td><td style="min-width:170px"><select data-k="pid" aria-label="Produit du stock">${opts}</select></td><td><button type="button" aria-label="Supprimer la ligne">✕</button></td>`;
+  tr.querySelector('button').onclick=()=>{tr.remove();recalc()};
+  tr.addEventListener('input',recalc);
+  return tr;
+}
+function readLines(){return [...$('lnBody').rows].map(tr=>{const g=k=>tr.querySelector(`[data-k=${k}]`).value;return {des:g('des').trim(),ref:g('ref').trim(),q:num(g('q')),pu:num(g('pu')),pid:g('pid')}}).filter(l=>l.des||l.q)}
+let autoTot=true;
+function recalc(){if(!autoTot)return;const f=$('fi');const h=readLines().reduce((a,l)=>a+l.q*l.pu,0);f.ht.value=h.toFixed(2);f.tva.value=(h*0.2).toFixed(2);f.ttc.value=(h*1.2).toFixed(2)}
+['ht','tva','ttc'].forEach(k=>$('fi')[k].addEventListener('input',()=>{autoTot=false}));
+function openInv(f,note){
+  invEditing=f&&S.fact.includes(f)?f:null;
+  const v=f||{f:'',num:'',d:today(),ech:addDays(30),lignes:[{des:'',ref:'',q:1,pu:0,pid:''}],paye:false};
+  const F=$('fi');$('invT').textContent=invEditing?'Facture '+(v.num||''):'Nouvelle facture';$('invNote').textContent=note||'';
+  F.f.value=v.f||'';F.num.value=v.num||'';F.d.value=v.d||today();F.ech.value=v.ech||'';F.paye.checked=!!v.paye;
+  $('lnBody').innerHTML='';(v.lignes||[]).forEach(l=>$('lnBody').append(lineRow(l)));
+  autoTot=!(v.ht||v.ttc);
+  if(autoTot)recalc();else{F.ht.value=(+v.ht||0).toFixed(2);F.tva.value=(+v.tva||0).toFixed(2);F.ttc.value=(+v.ttc||0).toFixed(2)}
+  F.stockIn.checked=!invEditing&&v.src==='photo';$('toStockL').hidden=!!invEditing||v.src==='commande';
+  $('invDel').hidden=!invEditing;invEditing||(openInv.src=v.src||'manuel');
+  $('inv').showModal();
+}
+$('newInv').addEventListener('click',()=>openInv());
+$('addLine').addEventListener('click',()=>{$('lnBody').append(lineRow({des:'',ref:'',q:1,pu:0,pid:''}))});
+$('invCancel').addEventListener('click',()=>$('inv').close());
+$('invDel').addEventListener('click',()=>{if(!invEditing)return;S.fact=S.fact.filter(x=>x!==invEditing);save();render();$('inv').close();toast('Facture supprimée')});
+$('fi').addEventListener('submit',e=>{e.preventDefault();const F=e.target;
+  const d={f:F.f.value.trim(),num:F.num.value.trim(),d:F.d.value,ech:F.ech.value,lignes:readLines(),ht:num(F.ht.value),tva:num(F.tva.value),ttc:num(F.ttc.value),paye:F.paye.checked};
+  if(invEditing)Object.assign(invEditing,d);
+  else{
+    S.fact.push({id:uid(),src:openInv.src||'manuel',...d});
+    if(F.stockIn.checked){let n=0;d.lignes.forEach(l=>{const it=S.items.find(i=>i.id===l.pid);if(it&&l.q>0){move(it,l.q,'','facture');n++}});if(n)toast(`${n} produit(s) ajouté(s) au stock`)}
+  }
+  save();render();$('inv').close();toast('Facture enregistrée')});
+$('readInv').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file||!samp)return;
+  $('readMsg').textContent='Claude lit la facture… (20 à 60 secondes)';$('readLbl').style.opacity=.5;
+  try{
+    const list=S.items.map(i=>`${i.id} | ${i.n} | réf ${i.r||'-'}`).join('\n');
+    const r=await samp.json(`Tu aides un cabinet dentaire à enregistrer ses factures fournisseurs. Voici la photo d'une facture. Lis-la avec soin.
+Réponds seulement avec un objet JSON :
+{"fournisseur":"nom du fournisseur","numero":"n° de facture","date":"AAAA-MM-JJ","echeance":"AAAA-MM-JJ ou vide","lignes":[{"designation":"…","reference":"…","quantite":nombre,"prix_unitaire_ht":nombre,"produit_id":"id du produit du stock qui correspond, ou vide"}],"total_ht":nombre,"tva":nombre,"total_ttc":nombre,"deja_payee":true ou false}
+Utilise des nombres avec un point décimal. N'invente rien : laisse vide ou 0 ce qui n'est pas lisible.
+Pour "produit_id", choisis dans cette liste seulement si c'est clairement le même produit (sinon vide) :
+${list}`,{images:[file],modelTier:'default'});
+    const ids=new Set(S.items.map(i=>i.id));
+    const v={f:String(r.fournisseur||''),num:String(r.numero||''),d:/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')?r.date:today(),ech:/^\d{4}-\d{2}-\d{2}$/.test(r.echeance||'')?r.echeance:'',
+      lignes:(Array.isArray(r.lignes)?r.lignes:[]).map(l=>({des:String(l.designation||''),ref:String(l.reference||''),q:num(l.quantite),pu:num(l.prix_unitaire_ht),pid:ids.has(l.produit_id)?l.produit_id:''})),
+      ht:num(r.total_ht),tva:num(r.tva),ttc:num(r.total_ttc),paye:r.deja_payee===true,src:'photo'};
+    if(!v.lignes.length)v.lignes=[{des:'',ref:'',q:1,pu:0,pid:''}];
+    $('readMsg').textContent='';
+    openInv(v,'Lue par Claude : vérifie chaque montant avant d’enregistrer.');
+  }catch(err){$('readMsg').textContent=aiErr(err)}
+  $('readLbl').style.opacity=1;
+});
+
+render();
+}
+</script>
+</body>
+</html>
