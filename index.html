@@ -51,12 +51,20 @@ textarea{padding:8px 12px}
   <div class="authcard">
     <div class="logo"><svg width="48" height="48" viewBox="8 6 48 50" aria-hidden="true"><path d="M17 12c6-4 10-1 15-1s9-3 15 1c6 5 3 14 1.5 20-1.5 7-3 19-8 19-3.5 0-3.5-10-8.5-10s-5 10-8.5 10c-5 0-6.5-12-8-19C14 26 11 17 17 12z" fill="#fff"/><g fill="#0b5f66"><rect x="20" y="18" width="2.4" height="15"/><rect x="24.2" y="18" width="1.2" height="15"/><rect x="27.2" y="18" width="3" height="15"/><rect x="32" y="18" width="1.2" height="15"/><rect x="35" y="18" width="2.4" height="15"/><rect x="39.2" y="18" width="1.2" height="15"/><rect x="42" y="18" width="2" height="15"/></g><rect x="15" y="24.6" width="34" height="2.4" rx="1.2" fill="#ff8a70"/></svg></div>
     <h2>DentonStock</h2>
-    <p class="sub" style="margin:0">Connecte-toi avec le compte que DentonStock t'a donné. Pas encore abonné ? Contacte DentonStock.</p>
+    <p class="sub" id="authIntro" style="margin:0">Connecte-toi avec le compte que DentonStock t'a donné. Pas encore abonné ? Contacte DentonStock.</p>
     <form id="authLogin" class="dlg">
       <label>Email<input name="em" type="email" autocomplete="username" required></label>
       <label>Mot de passe (6 caractères minimum)<input name="pw" type="password" autocomplete="current-password" minlength="6" required></label>
       <button class="pri">Se connecter</button>
       <button type="button" id="forgot" class="link">Mot de passe oublié ?</button>
+    </form>
+    <form id="authNew" class="dlg" hidden>
+      <p style="margin:0"><b>Choisis ton mot de passe.</b> Il remplace le mot de passe provisoire qu’on t’a donné. Toi seul le connaîtras.</p>
+      <input type="email" name="em" autocomplete="username" hidden>
+      <label>Nouveau mot de passe (8 caractères minimum)<input name="p1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Écris-le encore une fois<input name="p2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="pri">Enregistrer et entrer</button>
+      <button type="button" id="newOut" class="link">Se déconnecter</button>
     </form>
     <p id="authMsg" role="status"></p>
     <button type="button" id="swapDev" hidden>Utiliser cet appareil à la place</button>
@@ -123,6 +131,7 @@ tr.low td:first-child{box-shadow:inset 4px 0 var(--acc)}
 .offer a{color:var(--tea);font-size:13px}.badge{font-size:12px;background:var(--ok);color:#fff;border-radius:20px;padding:1px 8px;margin-left:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:16px}
 .stats .card b{display:block;font-size:26px;line-height:1.15}
+label.file[hidden]{display:none!important}
 label.file{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
 label.file.pri{background:var(--tea);color:var(--bg);border-color:var(--tea)}
 label.file input{position:absolute;width:1px;height:1px;opacity:0}
@@ -190,13 +199,11 @@ label.file input{position:absolute;width:1px;height:1px;opacity:0}
   <section id="fact" role="tabpanel" hidden>
     <div class="stats" id="fstats"></div>
     <div class="bar">
-      <label class="file pri" id="readLbl">Lire une facture (photo)<input type="file" id="readInv" accept="image/*"></label>
-      <button id="newInv">+ Facture à la main</button>
+      <button class="pri" id="newInv">+ Facture à la main</button>
       <select id="fFilter" aria-label="Filtrer les factures"><option value="">Toutes</option><option value="due">À payer</option><option value="paid">Payées</option></select>
       <input id="fq" type="search" placeholder="Chercher un fournisseur ou un n°…" aria-label="Chercher une facture">
       <button id="csvBtn">Copier pour le comptable</button>
     </div>
-    <p class="sub" id="readMsg"></p>
     <div id="factT"></div>
   </section>
 
@@ -216,6 +223,7 @@ label.file input{position:absolute;width:1px;height:1px;opacity:0}
           <label id="pech">Délai de paiement des factures (jours)<input name="ech" type="number" min="0" max="365" step="1" required></label>
         </form></div>
     </div>
+    <p class="sub" style="margin:16px 0 0">Quand tu scannes un nouveau produit, son code est cherché dans des bases publiques : <a href="https://open.fda.gov/" target="_blank" rel="noopener" style="color:var(--tea)">openFDA</a> et <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener" style="color:var(--tea)">Open Food Facts</a> (licence ODbL). Quand un nom est vérifié sur les photos de la boîte, ce nom, la catégorie et la référence sont ajoutés au catalogue commun de DentonStock pour aider les autres cabinets. Les photos sont lues dans ton navigateur et ne sont pas gardées. Ton stock, tes prix et tes factures ne sont jamais partagés.</p>
     <details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">Repartir de zéro</summary>
       <p>Efface tous les produits, la commande, les factures et l’historique, sur tous tes appareils. Tes paramètres sont gardés. <b>On ne peut pas revenir en arrière.</b></p>
       <form id="wipe" class="padd"><input placeholder="Écris EFFACER pour confirmer" aria-label="Écris EFFACER pour confirmer" autocomplete="off"><button>Tout effacer</button></form></details>
@@ -362,7 +370,7 @@ const uniq=a=>[...new Set(a.filter(Boolean))];
 const norm=d=>{d.items=(d.items||[]).map(i=>({e:'',cb:[],per:'',o:[],...i}));d.cart=d.cart||[];d.fact=d.fact||[];d.mv=d.mv||[];
   const c=d.cfg||{};d.cfg={...CFG0,...c,locs:uniq(c.locs||[]),cats:uniq(c.cats||[]),sup:uniq(c.sup||[])};return d};
 try{const d=JSON.parse(localStorage.getItem('stockcab3')||'null');if(d&&d.items){S=norm(d)}}catch(e){}
-let dbDoc=null,writing=false,again=false,saveT=null;
+let writing=false,again=false,saveT=null;
 function setSave(m){$('save').textContent=m}
 async function flush(){
   if(cab){
@@ -373,12 +381,6 @@ async function flush(){
     writing=false;if(again){again=false;flush()}
     return;
   }
-  if(!dbDoc)return;
-  if(writing){again=true;return}
-  writing=true;
-  try{await dbDoc.set(JSON.parse(JSON.stringify(S)));setSave('Enregistré dans ton compte Claude : tu retrouves tout sur tes autres appareils.')}
-  catch(e){setSave(e&&e.code==='quota_exceeded'?'Espace de sauvegarde plein : supprime de vieilles factures.':'Enregistré seulement dans ce navigateur pour l’instant.')}
-  writing=false;if(again){again=false;flush()}
 }
 function save(){
   if(!cab)try{localStorage.setItem('stockcab3',JSON.stringify(S))}catch(e){}
@@ -401,9 +403,9 @@ function applyPlan(){const t=document.querySelector('#tabs [data-t="fact"]');t.h
   $('whoPlan').textContent=me?(ess()?' · offre Essentiel':' · offre Max'):''}
 const saveTxt=()=>'Enregistré dans ton compte ('+(me?me.email:'')+') : tu retrouves tes données sur tous tes appareils.';
 const loadScript=u=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.append(s)});
-const AUTHERR={'auth/invalid-credential':'Email ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet email.','permission-denied':'Ton abonnement n’est pas actif. Contacte DentonStock.','auth/email-already-in-use':'Un compte existe déjà avec cet email : clique sur « Se connecter ».','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Email invalide.','auth/missing-password':'Entre ton mot de passe.','auth/too-many-requests':'Trop d’essais. Attends quelques minutes.','auth/network-request-failed':'Pas de connexion Internet.'};
+const AUTHERR={'auth/invalid-credential':'Email ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet email.','permission-denied':'Ton abonnement n’est pas actif. Contacte DentonStock.','auth/email-already-in-use':'Un compte existe déjà avec cet email : clique sur « Se connecter ».','auth/weak-password':'Mot de passe trop simple ou trop court. Choisis-en un autre.','auth/invalid-email':'Email invalide.','auth/missing-password':'Entre ton mot de passe.','auth/too-many-requests':'Trop d’essais. Attends quelques minutes.','auth/network-request-failed':'Pas de connexion Internet.'};
 const authErr=e=>AUTHERR[e&&e.code]||'Erreur : '+((e&&e.message)||'réessaie.');
-let lastMsg='';function authView(msg){$('who').hidden=true;$('auth').hidden=false;$('authMsg').textContent=msg||''}
+let lastMsg='',typed='';function authView(msg,neuf){$('authNew').hidden=!neuf;$('authLogin').hidden=$('authIntro').hidden=!!neuf;$('who').hidden=true;$('auth').hidden=false;$('authMsg').textContent=msg||''}
 async function fbStart(){
   authView('Chargement…');
   try{for(const n of ['app','auth','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${n}-compat.js`)}
@@ -414,7 +416,7 @@ async function fbStart(){
   fb.auth.onAuthStateChanged(u=>{
     me=u;if(unsub){unsub();unsub=null}cab=null;
     if(!u){$('who').hidden=true;authView(lastMsg);lastMsg='';return}
-    $('whoMail').textContent=u.email;openAccount(u);
+    $('whoMail').textContent=u.email;$('authLogin').pw.value='';openAccount(u);
   });
 }
 async function denied(e){cab=null;if(unsub){unsub();unsub=null}S=fresh();try{localStorage.removeItem('stockcab3')}catch(_){}render();const m=typeof e==='string'?e:authErr(e);lastMsg=m;await fb.auth.signOut();authView(m)}
@@ -428,6 +430,12 @@ async function openAccount(u,swap){
   unsub=ref.onSnapshot(snap=>{
     const d=snap.exists?snap.data():{};
     if(first){
+      if(!snap.exists&&snap.metadata.fromCache)return; /* hors ligne : on attend la vraie réponse avant de croire que le compte est neuf */
+      /* première connexion : le mot de passe provisoire doit être remplacé */
+      if(!snap.exists||d.pw===false){
+        const x=unsub;unsub=null;if(x)x();first=false;
+        if(!snap.exists)ref.set({email:u.email,pw:false},{merge:true}).catch(()=>{});
+        const f=$('authNew');f.reset();f.em.value=u.email;authView('',true);f.p1.focus();return}
       const dv=Array.isArray(d.devices)?d.devices:[];
       if(ess()&&!dv.includes(DEV)){
         if(dv.length>=MAXDEV&&!swap){const x=unsub;unsub=null;if(x)x();authView('Ce compte est déjà utilisé sur '+MAXDEV+' appareils, le maximum de l’offre Essentiel. Continuer ici déconnectera l’appareil le plus ancien.');$('swapDev').hidden=false;return}
@@ -443,26 +451,23 @@ async function openAccount(u,swap){
   },e=>{if(me===u)denied(e)});
 }
 $('swapDev').addEventListener('click',()=>{if(me)openAccount(me,true)});
-$('authLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;$('authMsg').textContent='Connexion…';
+$('authLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;$('authMsg').textContent='Connexion…';typed=f.pw.value;
   try{await fb.auth.signInWithEmailAndPassword(f.em.value.trim(),f.pw.value)}catch(err){$('authMsg').textContent=authErr(err)}});
+$('authNew').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,u=me,b=f.querySelector('.pri'),say=m=>$('authMsg').textContent=m;if(!u||b.disabled)return;
+  if(f.p1.value!==f.p2.value){say('Les deux mots de passe ne sont pas pareils.');f.p2.focus();return}
+  if(f.p1.value===typed){say('Choisis un mot de passe différent du provisoire.');f.p1.focus();return}
+  b.disabled=true;say('Enregistrement…');
+  try{await u.updatePassword(f.p1.value);typed='';f.reset();await fb.db.collection('users').doc(u.uid).set({pw:true},{merge:true});authView('Chargement…');if(me===u)openAccount(u)}
+  catch(err){if(err&&err.code==='auth/requires-recent-login'){lastMsg='Pour changer ton mot de passe, reconnecte-toi d’abord avec le mot de passe provisoire.';await fb.auth.signOut()}else say(authErr(err))}
+  finally{b.disabled=false}});
+$('newOut').addEventListener('click',()=>{typed='';fb.auth.signOut()});
 $('forgot').addEventListener('click',async()=>{const em=$('authLogin').em.value.trim();if(!em){$('authMsg').textContent='Écris d’abord ton email, puis clique sur « Mot de passe oublié ? ».';return}
   try{await fb.auth.sendPasswordResetEmail(em);$('authMsg').textContent='Email envoyé : regarde ta boîte mail (et les spams).'}catch(err){$('authMsg').textContent=authErr(err)}});
 $('logoutBtn').addEventListener('click',async()=>{clearTimeout(saveT);
   if(cab){const c=cab;try{await Promise.race([(async()=>{const d=(await c.ref.get()).data()||{};await c.ref.set({state:JSON.parse(JSON.stringify(S)),writer:CLIENT,devices:(d.devices||[]).filter(x=>x!==DEV)},{merge:true})})(),new Promise(k=>setTimeout(k,3000))])}catch(e){}}
   if(unsub){unsub();unsub=null}cab=null;S=fresh();try{localStorage.removeItem('stockcab3')}catch(e){}render();await fb.auth.signOut()});
 if(FIREBASE_CONFIG)fbStart();
-else (async()=>{
-  try{
-    const db=await claude.use('db'),user=await claude.use('user');
-    const id=user&&await user.id();
-    if(!db||!id){setSave('Enregistré seulement dans ce navigateur.');return}
-    dbDoc=db.collection('data/users/'+id).doc('cabinet');
-    const timer=setTimeout(()=>setSave('Ta sauvegarde en ligne ne répond pas encore. Tes changements restent dans ce navigateur.'),10000);
-    const snap=await dbDoc.get();clearTimeout(timer);
-    if(snap.exists&&snap.data().items){S=norm(JSON.parse(JSON.stringify(snap.data())));try{localStorage.setItem('stockcab3',JSON.stringify(S))}catch(e){}render();setSave('Enregistré dans ton compte Claude : tu retrouves tout sur tes autres appareils.')}
-    else flush();
-  }catch(e){setSave('Enregistré seulement dans ce navigateur.')}
-})();
+else setSave('Enregistré seulement dans ce navigateur.');
 
 /* ---------- calculs ---------- */
 const ht=o=>o.t==='TTC'?o.p/1.2:o.p;
@@ -526,7 +531,12 @@ function pickCode(l){
   const c=t.map(x=>({x,p:parseCode(x)}));
   return (c.find(o=>findByCode(o.p))||c.find(o=>o.p.gtin)||c.find(o=>/^\d{8,14}$/.test(o.x))||c.find(o=>!/^https?:/i.test(o.x))||c[0]).x;
 }
-const readImg=(Z,d,n)=>Z.readBarcodes(d,{formats:FMT,tryHarder:true,tryRotate:true,tryInvert:true,textMode:'Plain',maxNumberOfSymbols:n||6});
+/* deux lecteurs : zxing-cpp pour les codes carrés, ZBar en plus pour les codes à barres mal éclairés ou courbés */
+let zb=null;
+function loadZb(){return zb=zb||new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.11.0/dist/inlined/index.js';s.crossOrigin='anonymous';s.integrity='sha384-EbGJzkj+gTEnDjpWZJGfQ2RXHaIdm5zLuvFqtJI6cdAsjM8VxIIdmx8YG+Qhw1Hn';s.onload=()=>ok(window.zbarWasm);s.onerror=ko;document.head.append(s)}).catch(()=>{zb=null;return null})}
+const ZBT=/EAN13|EAN8|UPCA|UPCE|CODE128/;
+async function readBars(d){const z=await loadZb();if(!z)return [];try{return (await z.scanImageData(d)).filter(x=>ZBT.test(x.typeName)).map(x=>({text:x.decode()})).filter(x=>x.text.length>=6)}catch(e){return []}}
+const readImg=async(Z,d,n)=>[...await Z.readBarcodes(d,{formats:FMT,tryHarder:true,tryRotate:true,tryInvert:true,textMode:'Plain',maxNumberOfSymbols:n||6}),...await readBars(d)];
 function turned(bmp,max,deg){
   const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=bmp.width*k,h=bmp.height*k,a=deg*Math.PI/180,co=Math.abs(Math.cos(a)),si=Math.abs(Math.sin(a));
   const c=document.createElement('canvas');c.width=Math.round(w*co+h*si);c.height=Math.round(w*si+h*co);
@@ -571,13 +581,6 @@ async function startCam(){
   }catch(e){if(cam===me||cam)stopCam();$('scMsg').textContent=camErr(e)}
 }
 const camErr=e=>e&&e.code==='load'?'Le lecteur ne s’est pas chargé. Vérifie Internet et réessaie.':e&&e.name==='NotAllowedError'?'La caméra est bloquée. Autorise-la dans les réglages du navigateur, ou utilise « Photo du code-barres ».':'Pas de caméra disponible ici. Utilise « Photo du code-barres » ou tape les chiffres.';
-
-/* ---------- Claude (lecture d'images) ---------- */
-let samp=null;
-(async()=>{try{samp=await claude.use('sample');const L=samp&&await samp.limits().catch(()=>null);if(!L||!L.images){samp=null}}catch(e){samp=null}
-  if(!samp){$('readLbl').hidden=true}refreshAiBtns()})();
-function refreshAiBtns(){document.querySelectorAll('.ai').forEach(b=>b.hidden=!samp)}
-const aiErr=e=>({not_granted:'Tu as refusé l’accès à Claude pour cette page.',rate_limited:'Trop de demandes, réessaie dans un moment.',image_rejected:'Photo illisible ou trop grande, essaie une autre photo.',invalid_json:'Claude n’a pas su lire cette photo. Essaie une photo plus nette.'}[e&&e.code]||'La lecture a échoué. Réessaie avec une photo plus nette.');
 
 /* ---------- rendu ---------- */
 function kpis(){
@@ -652,9 +655,9 @@ function fact(){
   <div class="card"><span class="sub">Achats en ${y}</span><b>${eur(year)}</b><span class="sub">HT</span></div>`;
   const fl=$('fFilter').value,q=$('fq').value.trim().toLowerCase();
   const rows=[...S.fact].filter(f=>(!fl||(fl==='due'?!f.paye:f.paye))&&(!q||(f.f+' '+f.num).toLowerCase().includes(q))).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
-  if(!rows.length){$('factT').innerHTML=`<div class="card empty">${S.fact.length?'Aucune facture ne correspond.':'Pas encore de facture. Prends en photo une facture fournisseur : Claude la lit et remplit tout.'}</div>`;return}
+  if(!rows.length){$('factT').innerHTML=`<div class="card empty">${S.fact.length?'Aucune facture ne correspond.':'Pas encore de facture. Clique sur « + Facture à la main », ou reçois une commande : la facture se crée toute seule.'}</div>`;return}
   $('factT').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Fournisseur</th><th>N°</th><th class="num">Total TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead><tbody>`+rows.map(f=>`<tr>
-   <td>${fdate(f.d)}</td><td><b>${esc(f.f)}</b><div class="sub">${f.lignes.length} ligne${f.lignes.length>1?'s':''}${f.src==='photo'?' · lue par Claude':f.src==='commande'?' · depuis une commande':''}</div></td><td>${esc(f.num)||'<span class="sub">à compléter</span>'}</td>
+   <td>${fdate(f.d)}</td><td><b>${esc(f.f)}</b><div class="sub">${f.lignes.length} ligne${f.lignes.length>1?'s':''}${f.src==='commande'?' · depuis une commande':''}</div></td><td>${esc(f.num)||'<span class="sub">à compléter</span>'}</td>
    <td class="num"><b>${eur(invTTC(f))}</b></td><td>${fdate(f.ech)}</td>
    <td><button data-a="pay" data-id="${f.id}">${f.paye?'<span class="tag ok">Payée</span>':late(f)?'<span class="tag">En retard</span>':'<span class="tag mut">À payer</span>'}</button></td>
    <td><button data-a="fe" data-id="${f.id}">Ouvrir</button></td></tr>`).join('')+'</tbody></table>';
@@ -785,6 +788,173 @@ $('f').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(editing){Object.assign(editing,d);S.cart=S.cart.filter(c=>c.id!==editing.id||c.o<o.length)}else S.items.push({id:uid(),...d});
   save();render();$('dlg').close();toast('Enregistré')});
 
+/* ---------- reconnaître un produit par son code ---------- */
+/* 1) catalogue commun DentonStock (nom, catégorie et référence seulement), 2) openFDA : matériel médical et dentaire, 3) Open Food Facts : produits courants */
+const CATK=[[/orthodon/i,'Orthodontie'],[/endodon|root canal|gutta|pulp|obturat/i,'Endodontie'],[/impression|empreinte|alginate/i,'Empreinte'],[/ana?esth|needle|aiguille|cartridge syringe|cartouches/i,'Anesthésie'],
+  [/glove|gants?\b|masque|serviette|bavoir|désinfect|digue|mask|respirator|towel|bib|gown|disinfect|wipe|saliva|drape|gauze|sponge/i,'Hygiène'],[/steriliz|sterilis|autoclave/i,'Stérilisation'],[/implant|scalpel|suture|bone|surg|extract/i,'Chirurgie'],
+  [/crown|denture|teeth|tooth, |ceramic|porcelain|zirconia|prosth|bridge/i,'Prothèse'],[/composite|resin|adhesive|adhésif|bonding|cement|ciment|restorat|filling|varnish|etch|liner|amalgam/i,'Restauration'],[/bur|handpiece|instrument|curet|scaler|mirror|probe/i,'Instruments']];
+const guessCat=t=>(t=t.replace(/non-?\s?surg\w*/gi,''),CATK.find(([re])=>re.test(t))||[0,'À classer'])[1];
+const tidy=x=>String(x||'').replace(/[™®©]|\((?:TM|R)\)/gi,'').replace(/\s+/g,' ').trim();
+const has=(a,b)=>a.toLowerCase().includes(b.toLowerCase());
+const cutAt=(x,n)=>x.length>n?x.slice(0,n-1).replace(/\s+\S*$/,'')+'…':x;
+const okGtin=k=>/^\d{7,14}$/.test(k)&&[...k.padStart(14,'0')].reduce((a,d,i)=>a+d*(i%2?1:3),0)%10===0;
+const catKey=c=>c.key[0]==='+'?/^\+[a-z0-9]{5,30}$/.test(c.key)&&c.key:okGtin(c.key)&&c.key;
+async function getJ(u){const a=new AbortController(),t=setTimeout(()=>a.abort(),7000);try{const x=await fetch(u,{signal:a.signal});if(x.status===404)return null;if(!x.ok)throw 0;return await x.json()}finally{clearTimeout(t)}}
+async function fromCat(k){if(!cab)return null;const d=await fb.db.collection('catalogue').doc(k).get();if(!d.exists)return null;const x=d.data();return x.n?{n:String(x.n),c:String(x.c||''),r:String(x.r||'')}:null}
+async function fromFda(k){
+  const id=k[0]==='+'?k.slice(1).toUpperCase():k.padStart(14,'0');
+  const j=await getJ('https://api.fda.gov/device/udi.json?limit=1&search=identifiers.id:%22'+encodeURIComponent(id)+'%22'),x=j&&j.results&&j.results[0];if(!x)return null;
+  const b=tidy(x.brand_name),d=tidy(x.device_description),v=tidy(x.version_or_model_number),ref=tidy(x.catalog_number);
+  let n=b||tidy(x.company_name);if(d&&has(d,n))n=d;else{if(v&&v!==ref&&!has(n,v)&&!has(d,v))n+=' '+v;if(d&&!has(n,d))n+=' – '+d}
+  const g=[...(x.gmdn_terms||[]).map(t=>t.name),...(x.product_codes||[]).map(t=>t.name)].join(' ; ');
+  return {n:cutAt(n,110),c:guessCat(g+' ; '+d),r:ref||(v.length<=20?v:'')};
+}
+async function fromOff(k){
+  if(!/^\d+$/.test(k))return null;const id=k.length<=8?k.padStart(8,'0'):k.padStart(13,'0');
+  const j=await getJ('https://world.openfoodfacts.org/api/v2/product/'+id+'.json?product_type=all&fields=product_name,product_name_fr,brands,quantity,product_type'),x=j&&j.product;if(!x)return null;
+  const p=tidy(x.product_name_fr||x.product_name),b=tidy(String(x.brands||'').split(',')[0]),q=tidy(x.quantity).replace(/\s*[e℮]$/,'');if(!p&&!b)return null;
+  let n=p||b;if(p&&b&&!has(p,b))n+=' – '+b;if(q&&!has(n,q))n+=' ('+q+')';
+  return {n:cutAt(n,110),c:x.product_type==='food'?'Alimentation':x.product_type==='beauty'?'Hygiène':'À classer',r:''};
+}
+const seen=new Map();
+function lookup(c){
+  const k=catKey(c);if(!k)return Promise.resolve({hit:null});
+  if(!seen.has(k)){
+    const p=(async()=>{let off=0;const t=f=>f(k).catch(()=>{off++;return null}),all=[t(fromCat),t(fromFda),t(fromOff)];
+      for(const x of all){const h=await x;if(h)return {hit:h}}
+      if(off)seen.delete(k);return {hit:null,off:off>1}})();
+    seen.set(k,p);
+  }
+  return seen.get(k);
+}
+/* un nom vérifié sur les photos de la boîte aide les autres cabinets : seuls le nom, la catégorie et la référence partent, jamais les photos, le stock ni les prix */
+function share(it,codes){if(!cab||!it.n)return;(codes||[]).forEach(x=>{const k=catKey(parseCode(x));if(!k)return;seen.delete(k);
+  fb.db.collection('catalogue').doc(k).set({n:it.n.slice(0,160),c:(it.c||'').slice(0,80),r:(it.r||'').slice(0,80)}).catch(()=>{})})}
+function addHit(h,c){const it={id:uid(),n:h.n,c:same(allCats(),h.c)||h.c||'À classer',e:'',r:h.r,cb:[c.gtin||c.raw],q:0,s:S.cfg.s,w:S.cfg.w,per:c.per||'',o:[]};S.items.push(it);S.cfg.cats=uniq([...S.cfg.cats,it.c]);return it}
+/* ---------- lire le texte de la boîte (dans le navigateur : les photos ne sont ni envoyées ni gardées) ---------- */
+/* PP-OCRv4 (PaddleOCR, Apache 2.0) avec onnxruntime-web */
+const CDN='https://cdn.jsdelivr.net/npm/',ORT=CDN+'onnxruntime-web@1.20.1/dist/',PPO=CDN+'@gutenye/ocr-models@1.4.2/assets/';
+const addScript=(src,integrity)=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.integrity=integrity;s.onload=ok;s.onerror=ko;document.head.append(s)});
+let ocr=null;
+function loadOcr(){
+  const get=async(f,integrity)=>{const x=await fetch(PPO+f,{integrity});if(!x.ok)throw 0;return x};
+  return ocr=ocr||(async()=>{
+    const [,det,rec,keys]=await Promise.all([addScript(ORT+'ort.wasm.min.js','sha384-6hgW9I+eQKl5CrHLstudPd4L3E2eTYHm+qNKvf4pI+RZnfBJILOHAiaalHV+trgG'),get('ch_PP-OCRv4_det_infer.onnx','sha384-OhRErVT6e+3CNz1BTZeAeIrChF1wlE9tuElao0v5TeKMLLM1gRs7L9jwrdBucpv3').then(x=>x.arrayBuffer()),get('ch_PP-OCRv4_rec_infer.onnx','sha384-neSGC7sm4wq+Fvl0WDI86X0A3cqvxOyH4zQXAuGgRyt11E9uyPeBz44lB1hIS2jp').then(x=>x.arrayBuffer()),get('ppocr_keys_v1.txt','sha384-lHCaPp5mlntBakdrBLCMJ1neU91ArUiSjdMusL5eaFqf3US39VOeJajWD05oKNxg').then(x=>x.text())]);
+    ort.env.wasm.wasmPaths=ORT;ort.env.wasm.numThreads=1;const o={executionProviders:['wasm']};
+    return {det:await ort.InferenceSession.create(det,o),rec:await ort.InferenceSession.create(rec,o),keys:['',...keys.replace(/\r?\n$/,'').split(/\r?\n/),' ']};
+  })().catch(()=>{ocr=null;throw{code:'load'}});
+}
+/* pixels d'un canvas -> tenseur BGR normalisé */
+function tensor(c,mean,std){
+  const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,n=w*h,a=new Float32Array(3*n);
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)a[k*n+i]=(d[i*4+2-k]/255-mean[k])/std[k];
+  return new ort.Tensor('float32',a,[1,3,h,w]);
+}
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true}).imageSmoothingQuality='high';return c};
+const run1=async(m,t)=>{const o=await m.run({[m.inputNames[0]]:t});return o[m.outputNames[0]]};
+/* zones de texte : rectangles inclinés autour de chaque tache trouvée */
+function zones(p,w,h){
+  const lab=new Uint8Array(w*h),out=[],q=new Int32Array(w*h);
+  for(let s=0;s<w*h;s++){
+    if(lab[s]||p[s]<.3)continue;
+    let a=0,b=0,sum=0,sx=0,sy=0,xx=0,yy=0,xy=0;q[b++]=s;lab[s]=1;
+    while(a<b){const i=q[a++],x=i%w,y=(i-x)/w;sum+=p[i];sx+=x;sy+=y;xx+=x*x;yy+=y*y;xy+=x*y;
+      if(x&&!lab[i-1]&&p[i-1]>=.3){lab[i-1]=1;q[b++]=i-1}if(x<w-1&&!lab[i+1]&&p[i+1]>=.3){lab[i+1]=1;q[b++]=i+1}
+      if(y&&!lab[i-w]&&p[i-w]>=.3){lab[i-w]=1;q[b++]=i-w}if(y<h-1&&!lab[i+w]&&p[i+w]>=.3){lab[i+w]=1;q[b++]=i+w}}
+    if(b<30||sum/b<.5)continue;
+    const mx=sx/b,my=sy/b,cxx=xx/b-mx*mx,cyy=yy/b-my*my,cxy=xy/b-mx*my,t=.5*Math.atan2(2*cxy,cxx-cyy),co=Math.cos(t),si=Math.sin(t);
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(let k=0;k<b;k++){const x=q[k]%w,y=(q[k]-x)/w,u=x*co+y*si,v=y*co-x*si;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+    let W=u1-u0+1,H=v1-v0+1,ang=t;const g=W*H*1.6/(2*(W+H)),cu=(u0+u1)/2,cv=(v0+v1)/2;W+=2*g;H+=2*g;
+    if(W<H*1.3&&Math.abs(t)>.3){const X=u1-u0+1,Y=v1-v0+1;ang=0;const aw=X*Math.abs(co)+Y*Math.abs(si),ah=X*Math.abs(si)+Y*Math.abs(co);W=aw+2*g;H=ah+2*g}
+    out.push({x:cu*co-cv*si,y:cu*si+cv*co,W,H,a:ang});
+  }
+  return out;
+}
+async function recog(o,src,z,k,turn){
+  const w=Math.max(16,Math.min(960,Math.round(48*z.W/z.H))),c=canvas(w,48),g=c.getContext('2d');
+  g.translate(w/2,24);g.scale(w/(z.W*k),48/(z.H*k));g.rotate(-z.a+(turn?Math.PI:0));g.drawImage(src,-z.x*k,-z.y*k);
+  const r=await run1(o.rec,tensor(c,[.5,.5,.5],[.5,.5,.5])),[,T,N]=r.dims,d=r.data;let t='',last=0,sc=0,n=0;
+  for(let i=0;i<T;i++){let b=0,v=-1;for(let j=0,q=i*N;j<N;j++)if(d[q+j]>v){v=d[q+j];b=j}if(b&&b!==last){t+=o.keys[b]||'';sc+=v;n++}last=b}
+  return {t,c:n?sc/n:0};
+}
+async function readBox(file){
+  const o=await loadOcr(),bmp=await createImageBitmap(file),k0=Math.min(1,1600/Math.max(bmp.width,bmp.height)),src=canvas(Math.round(bmp.width*k0),Math.round(bmp.height*k0));
+  src.getContext('2d').drawImage(bmp,0,0,src.width,src.height);bmp.close();
+  const s=Math.min(1,960/Math.max(src.width,src.height)),w=Math.max(32,Math.round(src.width*s/32)*32),h=Math.max(32,Math.round(src.height*s/32)*32),dc=canvas(w,h);
+  dc.getContext('2d').drawImage(src,0,0,w,h);
+  const m=await run1(o.det,tensor(dc,[.485,.456,.406],[.229,.224,.225])),k=src.width/w,out=[];
+  const zs=zones(m.data,w,h).sort((a,b)=>b.H-a.H).slice(0,45);
+  let turns=0;
+  for(const z of zs){
+    const vert=Math.abs(z.a)>1.05;let l=await recog(o,src,z,k,turns>2);
+    if(vert||l.c<.75){const x=await recog(o,src,z,k,turns<=2);if(x.c>l.c+.05){l=x;turns++}}
+    const t=tidy(l.t.replace(/[^\u0020-\u024f’€]/g,' ')).replace(/([a-zà-ÿ])([A-Z][a-zà-ÿ])/g,'$1 $2').replace(/([a-zà-ÿ]{2})(\d)/g,'$1 $2').replace(/^[^\p{L}\d]+|[^\p{L}\d)%+]+$/gu,'');
+    if(l.c>=.7&&/\p{L}{2}/u.test(t))out.push({t,c:l.c,h:z.H/h,x:z.x/w,y:z.y/h});
+    await new Promise(q=>setTimeout(q));
+  }
+  return out;
+}
+const plain=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function near(a,b){if(a===b)return true;if(a.length<5||Math.abs(a.length-b.length)>1||/\d/.test(a))return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)}
+/* le nom est accepté si presque tous ses mots sont écrits sur la boîte */
+function onBox(name,lines){
+  const words=x=>plain(x).match(/[a-z0-9]+/g)||[],w=words(name).filter(x=>x.length>2||/\d/.test(x)),t=lines.flatMap(l=>words(l.t)),all=lines.map(l=>words(l.t).join('')).join(' ');
+  if(!w.some(x=>/[a-z]{3}/.test(x)))return false;
+  return w.filter(x=>t.some(y=>near(x,y))||(x.length>3&&all.includes(x))).length/w.length>=.8;
+}
+const NOISE=/\b(lot|ref|réf|exp|ce ?\d{4}|gmbh|s\.?a\.?s|fabricant|manufacturer|conserver|store|street|stra(ss|ß)e|www|tel)\b|https?:|@/i;
+const flat=x=>plain(x).replace(/[^a-z0-9]/g,'');
+/* la première photo est la face avant : c'est elle qui donne le nom */
+function bigLines(L){
+  const G=L.filter(l=>!NOISE.test(l.t)&&l.t.length<=60&&/\p{L}{3}/u.test(l.t));
+  const o=[];G.sort((a,b)=>a.p-b.p||b.h-a.h).forEach(l=>{if(!o.some(x=>flat(x.t)===flat(l.t)))o.push(l)});return o.slice(0,8);
+}
+function guessName(L){
+  const b=bigLines(L);if(!b.length)return '';
+  const k=b.filter(l=>l.p===b[0].p&&l.h>=b[0].h*.36).slice(0,4).sort((a,c)=>Math.abs(a.y-c.y)>Math.min(a.h,c.h)*.6?a.y-c.y:a.x-c.x);
+  return cutAt(k.map(l=>l.t).join(' '),110);
+}
+function boxFlow(c){
+  let L=[],n=0,busy=false,touched=false;const done=new Set();const box=$('scBoxA');
+  const st=()=>{const nm=$('bxN').value.trim(),ok=nm&&onBox(nm,L);
+    $('bxOk').innerHTML=!nm?'':ok&&n>1?'<b style="color:var(--ok)">Nom vérifié sur la boîte.</b> Il aidera aussi les autres cabinets.':ok?'Nom trouvé sur la boîte. Ajoute une photo d’une autre face pour finir la vérification.':'<b style="color:var(--acc)">Ce nom n’est pas lu sur la boîte.</b> Tu peux l’utiliser, mais il restera dans ton cabinet.';return ok&&n>1};
+  $('bxF').onchange=async e=>{
+    const fs=[...e.target.files];e.target.value='';if(!fs.length||busy)return;busy=true;
+    for(const f of fs){const id=f.name+f.size+f.lastModified;if(done.has(id))continue;done.add(id);$('bxM').textContent='Lecture de la photo '+(n+1)+'…'+(n?'':' La première fois, il faut télécharger le lecteur (environ 30 Mo) : utilise le Wi-Fi.');
+      try{const x=await readBox(f);if(!box.isConnected)return;n++;L.push(...x.map(l=>({...l,p:n})));$('bxM').textContent=x.length?n+(n>1?' photos lues.':' photo lue.')+' Continue avec les autres faces.':'Rien de lisible sur cette photo. Rapproche-toi et évite les reflets.'}
+      catch(err){if(box.isConnected)$('bxM').textContent=err&&err.code==='load'?'Le lecteur ne s’est pas chargé. Vérifie Internet et réessaie.':'Photo impossible à ouvrir.'}}
+    busy=false;if(!box.isConnected||!L.length)return;
+    const b=bigLines(L);$('bxR').hidden=false;$('bxL').textContent='Photographier une autre face';
+    if(!touched)$('bxN').value=guessName(L);
+    $('bxC').innerHTML='<span class="sub">Lu sur la boîte :</span>'+b.map(l=>l.t).map(x=>`<button type="button" class="chip" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('');
+    st();
+  };
+  $('bxN').oninput=()=>{touched=true;st()};
+  $('bxC').onclick=e=>{const b=e.target.closest('button');if(!b)return;touched=true;const i=$('bxN');if(!has(i.value,b.dataset.v))i.value=(i.value.trim()+' '+b.dataset.v).trim();st()};
+  $('bxAdd').onclick=()=>{const nm=$('bxN').value.trim();if(!nm){$('bxN').focus();return}
+    const tx=L.map(l=>l.t).join(' ; '),m=tx.match(/\bR[EÉ]F[\s.:°]*([A-Z0-9][A-Z0-9-]{2,19})\b/),ok=st();
+    const it=addHit({n:nm,c:guessCat(tx),r:m?m[1]:''},c);if(ok)share(it,it.cb);
+    const md=mode;if(md==='in'){scState('wait');applyScan(it,c,true)}else{move(it,Math.max(1,parseInt($('scQty').value)||1),c.lot,'scan');save();render();showFound(it,c)}
+    toast('Ajouté : '+nm)};
+}
+let scanN=0;
+async function unknown(c){
+  const n=++scanN,acc=cab,md=mode;
+  scState('wait');$('scMsg').textContent='Je cherche ce produit…';
+  const {hit,off}=await lookup(c);
+  if(acc!==cab)return;
+  const it=findByCode(c),last=n===scanN&&$('scan').open;
+  if(it||(hit&&md==='in')){
+    const nw=it||addHit(hit,c);
+    if(last){$('scMsg').textContent='';applyScan(nw,c,!it);$('scFound').scrollIntoView({block:'nearest'})}
+    else if(md!=='look'){const q=Math.max(1,parseInt($('scQty').value)||1);move(nw,md==='in'?q:-q,c.lot,'scan');save();render();recent()}
+    return;
+  }
+  if(last){$('scMsg').textContent='';showNew(c,hit,off);$('scan').scrollTop=0}
+  else toast('Code '+(c.gtin||c.raw)+' : pas enregistré, scanne-le encore');
+}
+
 /* ---------- scanner ---------- */
 let lastScan=null;
 let mode='look';try{mode=localStorage.getItem('scmode')||'look'}catch(e){}
@@ -793,9 +963,9 @@ function setMode(m){mode=m;try{localStorage.setItem('scmode',m)}catch(e){}
   document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===m));
   $('modeBan').className='ban '+m;$('modeBan').textContent=BAN[m];$('scan').dataset.m=m;$('scIn').focus()}
 document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
-function scState(s){if(s==='new')stopCam();$('scWait').hidden=s==='new';$('scFound').hidden=s!=='found';$('scNew').hidden=s!=='new';$('scRecent').hidden=s==='new'}
+function scState(s){if(s==='new')stopCam();else $('scNew').innerHTML='';$('scWait').hidden=s==='new';$('scFound').hidden=s!=='found';$('scNew').hidden=s!=='new';$('scRecent').hidden=s==='new'}
 function recent(){const r=S.mv.filter(m=>m.src==='scan').slice(0,4);$('scRecent').innerHTML=r.length?'<p class="sub" style="margin:4px 0 0">Derniers scans : '+r.map(m=>`${esc(m.n)} ${mvTxt(m)}`).join(' · ')+'</p>':''}
-function openScan(){scState('wait');$('scMsg').textContent='';$('scIn').value='';setMode(mode);recent();if(!$('scan').open)$('scan').showModal();setTimeout(()=>$('scIn').focus(),30)}
+function openScan(){scanN++;scState('wait');$('scMsg').textContent='';$('scIn').value='';setMode(mode);recent();if(!$('scan').open)$('scan').showModal();setTimeout(()=>$('scIn').focus(),30)}
 $('scanOpen').addEventListener('click',openScan);
 $('scClose').addEventListener('click',()=>$('scan').close());
 $('scan').addEventListener('close',stopCam);
@@ -823,22 +993,24 @@ $('scPhoto').addEventListener('change',async e=>{
 });
 function handleCode(raw){
   const c=parseCode(raw);lastScan=c;
-  const it=findByCode(c);
+  const it=findByCode(c);if(it)scanN++;
   $('scIn').value='';$('scMsg').textContent='';
-  if(it){applyScan(it,c);$('scFound').scrollIntoView({block:'nearest'})}else{showNew(c);$('scan').scrollTop=0}
+  if(it){applyScan(it,c);$('scFound').scrollIntoView({block:'nearest'})}else unknown(c);
 }
-function applyScan(it,c){
+function applyScan(it,c,isNew){
   if(mode==='look'){showFound(it,c);return}
   const q=Math.max(1,parseInt($('scQty').value)||1);
   const m=move(it,mode==='in'?q:-q,c.lot,'scan');
   if(mode==='in'&&c.per&&(!it.per||c.per<it.per))it.per=c.per;
   save();render();scState('found');recent();
-  $('scFound').innerHTML=m?`<div class="done ${mode}"><b class="mv">${mode==='in'?'Entrée':'Sortie'} ${mvTxt(m)} · ${esc(it.n)}</b>
+  $('scFound').innerHTML=m?`<div class="done ${mode}"><b class="mv">${mode==='in'?'Entrée':'Sortie'} ${mvTxt(m)} · ${esc(it.n)}</b>${isNew?'<p class="sub" style="margin:4px 0 0">Nouveau produit reconnu et ajouté tout seul. Vérifie que c’est le bon.</p>':''}
     <p style="margin:4px 0 0">${mode==='in'?'À ranger : ':'Pris dans : '}<b>${esc(it.e||'emplacement pas indiqué')}</b> · stock maintenant <b>${it.q}</b> ${low(it)?'<span class="tag">À commander</span>':''}</p>
+    ${isNew&&allLocs().length?`<label style="margin:6px 0">Où le ranger ?<select id="scLoc"><option value="">Plus tard</option>${allLocs().map(l=>`<option>${esc(l)}</option>`).join('')}</select></label>`:''}
     ${c.lot||c.per?`<p class="sub" style="margin:2px 0 0">${[c.lot?'Lot '+esc(c.lot):'',c.per?'périme le '+fdate(c.per):''].filter(Boolean).join(' · ')}</p>`:''}
     <div class="row" style="justify-content:flex-start"><button id="scUndo">Annuler (erreur)</button><button id="scEdit2">Modifier la fiche</button></div></div>`
     :`<div class="done out"><b class="mv">${esc(it.n)} : le stock est déjà à 0</b><p class="sub" style="margin:4px 0 0">Rien n’a été retiré. Corrige le stock avec « Modifier la fiche ».</p><div class="row" style="justify-content:flex-start"><button id="scEdit2">Modifier la fiche</button></div></div>`;
-  if(m)$('scUndo').onclick=()=>{undoMove(m);save();render();recent();$('scFound').innerHTML='<p class="sub">Mouvement annulé.</p>';$('scIn').focus()};
+  if($('scLoc'))$('scLoc').onchange=e=>{it.e=e.target.value;save();render();toast('Rangé : '+(it.e||'plus tard'));$('scIn').focus()};
+  if(m)$('scUndo').onclick=()=>{undoMove(m);if(isNew)S.items=S.items.filter(x=>x!==it);save();render();recent();$('scFound').innerHTML='<p class="sub">Mouvement annulé.</p>';$('scIn').focus()};
   $('scEdit2').onclick=()=>{$('scan').close();openDlg(it)};
   toast(m?`${mode==='in'?'Entrée':'Sortie'} : ${it.n} (stock ${it.q})`:'Stock déjà à 0');
   $('scIn').focus();
@@ -859,37 +1031,30 @@ function showFound(it,c){
   $('scNext').onclick=openScan;
   $('scNext').focus();
 }
-function showNew(c){
+function showNew(c,hit,off){
   scState('new');
-  $('scNew').innerHTML=`<p class="big">Code bien lu, produit à enregistrer</p><p class="sub" style="margin:0">${esc(c.gtin||c.raw)}${c.lot?' · lot '+esc(c.lot):''}${c.per?' · périme le '+fdate(c.per):''}</p>
-   <p style="margin:6px 0 0">C'est la première fois que ce code est scanné. Dis une seule fois à quel produit il correspond : ensuite, le scan suffira.</p>
+  const inf=`<p class="sub" style="margin:0">${esc(c.gtin||c.raw)}${c.lot?' · lot '+esc(c.lot):''}${c.per?' · périme le '+fdate(c.per):''}</p>`;
+  $('scNew').innerHTML=(hit?`<p class="big">${esc(hit.n)}</p>${inf}
+   <p style="margin:6px 0 0">Produit reconnu, mais il n’est pas encore dans ton stock.</p>
+   <div class="row" style="justify-content:flex-start"><button class="pri" id="scAdd">Ajouter à mon stock</button><button id="scManual">Corriger la fiche</button><button id="scNext2">Scanner un autre</button></div>
+   <p style="margin:8px 0 0"><b>Ou c’est un produit que tu as déjà :</b></p>`
+  :`<p class="big">Code bien lu, mais produit pas trouvé</p>${inf}
+   <p style="margin:6px 0 0">${off?'La recherche n’a pas répondu. Vérifie Internet et rescanne, ou écris son nom.':'Ce produit n’est pas dans les bases de données. Prends la boîte en photo, la face avant d’abord, puis les autres faces : son nom sera lu dessus. Ensuite, le scan suffira.'}</p>
+   <div class="dlg" id="scBoxA" style="margin:8px 0"><div class="row" style="justify-content:flex-start;margin:0"><label class="file pri" style="color:var(--bg)"><span id="bxL">Photographier la face avant</span><input type="file" id="bxF" accept="image/*" multiple></label></div>
+    <p class="sub" id="bxM" role="status" style="margin:0"></p>
+    <div id="bxR" class="dlg" hidden><label>Nom du produit (vérifie-le)<input id="bxN" maxlength="110"></label><div class="chips" id="bxC" style="margin:0"></div><p class="sub" id="bxOk" role="status" style="margin:0"></p>
+    <div class="row" style="justify-content:flex-start;margin:0"><button class="pri" id="bxAdd">Ajouter à mon stock</button></div></div></div>
+   <div class="row" style="justify-content:flex-start"><button id="scManual">Écrire à la main</button><button id="scNext2">Scanner un autre</button></div>
+   <p style="margin:8px 0 0"><b>Ou c’est un produit que tu as déjà :</b></p>`)+`
    <label>Lier à un produit existant<select id="scLink"><option value="">Choisir…</option>${[...S.items].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>`<option value="${i.id}">${esc(i.n)}${i.e?' — '+esc(i.e):''}</option>`).join('')}</select></label>
-   <div class="row" style="justify-content:flex-start"><button class="pri" id="scLinkB">Lier ce code</button></div>
-   <p style="margin:8px 0 0"><b>Ou nouveau produit :</b></p>
-   <div class="row" style="justify-content:flex-start"><label class="file ai">Photo de la boîte (Claude remplit la fiche)<input type="file" id="scBox" accept="image/*" capture="environment"></label><button id="scManual">Remplir à la main</button><button id="scNext2">Scanner un autre</button></div>
-   <p class="sub" id="scBoxMsg" role="status"></p>`;
-  refreshAiBtns();
-  const base={cb:[c.gtin||c.raw],per:c.per,q:0};
+   <div class="row" style="justify-content:flex-start"><button class="pri" id="scLinkB">Lier ce code</button></div>`;
+  const base={...(hit||{}),cb:[c.gtin||c.raw],per:c.per,q:hit?1:0};
+  if(!hit)boxFlow(c);
+  if(hit)$('scAdd').onclick=()=>{const it=addHit(hit,c);move(it,Math.max(1,parseInt($('scQty').value)||1),c.lot,'scan');save();render();toast('Ajouté : '+it.n);showFound(it,c)};
   $('scLinkB').onclick=()=>{const it=S.items.find(i=>i.id===$('scLink').value);if(!it){toast('Choisis un produit');return}
     it.cb=[...new Set([...(it.cb||[]),c.gtin||c.raw])];save();render();toast('Code lié à '+it.n);applyScan(it,c)};
   $('scManual').onclick=()=>{$('scan').close();openDlg(null,base)};
   $('scNext2').onclick=openScan;
-  $('scBox').onchange=async e=>{
-    const file=e.target.files[0];e.target.value='';if(!file||!samp)return;
-    $('scBoxMsg').textContent='Claude lit la boîte… (10 à 40 secondes)';
-    try{
-      const cats=allCats();
-      const r=await samp.json(`Tu aides un cabinet dentaire à ranger son stock. Voici la photo d'un produit (boîte ou étiquette). Lis ce qui est écrit dessus.
-Réponds seulement avec un objet JSON :
-{"nom": "nom court et clair du produit avec marque, teinte/taille et contenance, en français", "categorie": "une de : ${cats.join(', ')} ou une autre catégorie courte", "reference": "référence fabricant si visible sinon vide", "lot": "numéro de lot si visible sinon vide", "peremption": "date de péremption au format AAAA-MM-JJ si visible sinon vide"}
-Exemple : {"nom":"Gants nitrile Unigloves taille M (boîte de 100)","categorie":"Hygiène","reference":"GS0033","lot":"","peremption":"2028-05-31"}
-N'invente rien : laisse vide ce qui n'est pas lisible.`,{images:[file],modelTier:'default'});
-      $('scan').close();
-      openDlg(null,{...base,n:String(r.nom||''),c:String(r.categorie||''),r:String(r.reference||''),per:/^\d{4}-\d{2}-\d{2}$/.test(r.peremption||'')?r.peremption:base.per});
-      toast('Fiche remplie par Claude : vérifie et indique l’emplacement');
-      $('f').e.focus();
-    }catch(err){$('scBoxMsg').textContent=aiErr(err)}
-  };
 }
 
 /* ---------- factures ---------- */
@@ -914,7 +1079,7 @@ function openInv(f,note){
   $('lnBody').innerHTML='';(v.lignes||[]).forEach(l=>$('lnBody').append(lineRow(l)));
   autoTot=!(v.ht||v.ttc);
   if(autoTot)recalc();else{F.ht.value=(+v.ht||0).toFixed(2);F.tva.value=(+v.tva||0).toFixed(2);F.ttc.value=(+v.ttc||0).toFixed(2)}
-  F.stockIn.checked=!invEditing&&v.src==='photo';$('toStockL').hidden=!!invEditing||v.src==='commande';
+  F.stockIn.checked=false;$('toStockL').hidden=!!invEditing||v.src==='commande';
   $('invDel').hidden=!invEditing;invEditing||(openInv.src=v.src||'manuel');
   $('inv').showModal();
 }
@@ -930,28 +1095,6 @@ $('fi').addEventListener('submit',e=>{e.preventDefault();const F=e.target;
     if(F.stockIn.checked){let n=0;d.lignes.forEach(l=>{const it=S.items.find(i=>i.id===l.pid);if(it&&l.q>0){move(it,l.q,'','facture');n++}});if(n)toast(`${n} produit(s) ajouté(s) au stock`)}
   }
   save();render();$('inv').close();toast('Facture enregistrée')});
-$('readInv').addEventListener('change',async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file||!samp)return;
-  $('readMsg').textContent='Claude lit la facture… (20 à 60 secondes)';$('readLbl').style.opacity=.5;
-  try{
-    const list=S.items.map(i=>`${i.id} | ${i.n} | réf ${i.r||'-'}`).join('\n');
-    const r=await samp.json(`Tu aides un cabinet dentaire à enregistrer ses factures fournisseurs. Voici la photo d'une facture. Lis-la avec soin.
-Réponds seulement avec un objet JSON :
-{"fournisseur":"nom du fournisseur","numero":"n° de facture","date":"AAAA-MM-JJ","echeance":"AAAA-MM-JJ ou vide","lignes":[{"designation":"…","reference":"…","quantite":nombre,"prix_unitaire_ht":nombre,"produit_id":"id du produit du stock qui correspond, ou vide"}],"total_ht":nombre,"tva":nombre,"total_ttc":nombre,"deja_payee":true ou false}
-Utilise des nombres avec un point décimal. N'invente rien : laisse vide ou 0 ce qui n'est pas lisible.
-Pour "produit_id", choisis dans cette liste seulement si c'est clairement le même produit (sinon vide) :
-${list}`,{images:[file],modelTier:'default'});
-    const ids=new Set(S.items.map(i=>i.id));
-    const v={f:String(r.fournisseur||''),num:String(r.numero||''),d:/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')?r.date:today(),ech:/^\d{4}-\d{2}-\d{2}$/.test(r.echeance||'')?r.echeance:'',
-      lignes:(Array.isArray(r.lignes)?r.lignes:[]).map(l=>({des:String(l.designation||''),ref:String(l.reference||''),q:num(l.quantite),pu:num(l.prix_unitaire_ht),pid:ids.has(l.produit_id)?l.produit_id:''})),
-      ht:num(r.total_ht),tva:num(r.tva),ttc:num(r.total_ttc),paye:r.deja_payee===true,src:'photo'};
-    if(!v.lignes.length)v.lignes=[{des:'',ref:'',q:1,pu:0,pid:''}];
-    $('readMsg').textContent='';
-    openInv(v,'Lue par Claude : vérifie chaque montant avant d’enregistrer.');
-  }catch(err){$('readMsg').textContent=aiErr(err)}
-  $('readLbl').style.opacity=1;
-});
-
 render();
 }
 </script>
