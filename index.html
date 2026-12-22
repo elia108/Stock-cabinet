@@ -27,6 +27,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pri{background:var(--tea);color:var(--bg);border-color:var(--tea);font-weight:700}
 input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
 textarea{padding:8px 12px}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236f8587' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+/* à la souris ou au doigt : un simple liseré ; au clavier : le contour bien visible */
+:root[data-souris] :is(input,select,textarea):focus-visible{outline:0;border-color:var(--tea)}
+:root[data-souris] button:focus-visible{outline:0}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -106,6 +110,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 main{padding:22px max(4vw,16px) 48px;max-width:1240px;margin:0 auto}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .bar input[type=search]{flex:1 1 220px}
+@media(max-width:600px){.bar input[type=search]{flex-basis:100%}.bar>select{flex:1 1 185px}.bar>button{padding-block:8px;line-height:1.3}}
 .note{font-size:13px;color:var(--mut);margin:0 0 12px}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -155,7 +160,7 @@ label.file input{position:absolute;width:1px;height:1px;opacity:0}
 
   <section id="stock" role="tabpanel">
     <div class="bar">
-      <input id="q" type="search" placeholder="Chercher un produit, un emplacement ou scanner un code…" aria-label="Chercher un produit">
+      <input id="q" type="search" placeholder="Chercher…" aria-label="Chercher un produit">
       <select id="cat" aria-label="Catégorie"></select>
       <select id="loc" aria-label="Emplacement"></select>
       <label class="sub"><input type="checkbox" id="onlyLow" style="min-height:auto"> Seulement à commander</label>
@@ -166,7 +171,7 @@ label.file input{position:absolute;width:1px;height:1px;opacity:0}
   </section>
 
   <section id="comp" role="tabpanel" hidden>
-    <p class="sub">Les prix sont ceux que tu entres dans la fiche de chaque produit (bouton « Modifier », case « Offres »). « ? » = HT ou TTC pas indiqué. Le meilleur prix est en vert. Les prix TTC sont comparés après avoir retiré 20 % de TVA. Vérifie le prix sur le site avant de commander.</p>
+    <p class="sub">Les prix sont ceux que tu entres dans la fiche de chaque produit (bouton « Modifier », case « Offres »). « ? » = HT ou TTC pas indiqué. Le meilleur prix est en vert. Les prix TTC sont comparés après avoir retiré 20 % de TVA. Vérifie le prix sur le site avant de commander.</p>
     <div class="bar"><input id="cq" type="search" placeholder="Chercher un produit…" aria-label="Chercher dans les prix"><select id="cv" aria-label="Fournisseur"></select></div>
     <div id="compT" class="offers"></div>
   </section>
@@ -191,7 +196,7 @@ label.file input{position:absolute;width:1px;height:1px;opacity:0}
           <button id="recvBtn">Commande reçue</button>
           <button id="clearBtn">Vider</button>
         </div>
-        <p class="sub" id="cmdNote">« Commande reçue » ajoute les quantités au stock et crée une facture « à payer » par vendeur.</p>
+        <p class="sub" id="cmdNote">« Commande reçue » ajoute les quantités au stock et crée une facture « à payer » par vendeur.</p>
       </div>
     </div>
   </section>
@@ -243,7 +248,7 @@ dialog label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .big{font-size:22px;font-weight:800;line-height:1.2;margin:0}
 .where{font-size:20px;font-weight:800;color:var(--tea);background:var(--tea2);border-radius:12px;padding:12px 14px;margin:0}
 .scanin{font-size:22px;min-height:60px;text-align:center;letter-spacing:.04em}
-.lines td{padding:6px}.lines input,.lines select{min-height:40px;width:100%;padding:0 8px;font-size:15px}
+.lines td{padding:6px}.lines input,.lines select{min-height:40px;width:100%;padding:0 8px;font-size:15px}.lines select{padding-right:32px;background-position:right 11px center}
 .mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mode button{min-height:64px;font-weight:800;font-size:17px;display:grid;line-height:1.2;padding:6px}
 .mode small{font-weight:600;font-size:12px;opacity:.8}
@@ -398,14 +403,16 @@ if(!DEV){DEV=uid()+uid();try{localStorage.setItem('dsDevice',DEV)}catch(e){}}
 const allLocs=()=>uniq([...S.cfg.locs,...S.items.map(i=>i.e)]).sort((a,b)=>a.localeCompare(b));
 const allCats=()=>uniq([...S.cfg.cats,...S.items.map(i=>i.c)]).sort((a,b)=>a.localeCompare(b));
 const same=(l,v)=>l.find(x=>x.toLowerCase()===v.toLowerCase());
-function applyPlan(){const t=document.querySelector('#tabs [data-t="fact"]');t.hidden=ess();$('cmdNote').textContent=ess()?'« Commande reçue » ajoute les quantités au stock.':'« Commande reçue » ajoute les quantités au stock et crée une facture « à payer » par vendeur.';
+function applyPlan(){const t=document.querySelector('#tabs [data-t="fact"]');t.hidden=ess();$('cmdNote').textContent=ess()?'« Commande reçue » ajoute les quantités au stock.':'« Commande reçue » ajoute les quantités au stock et crée une facture « à payer » par vendeur.';
   if(ess()&&t.getAttribute('aria-selected')==='true')document.querySelector('#tabs [data-t="stock"]').click();
   $('whoPlan').textContent=me?(ess()?' · offre Essentiel':' · offre Max'):''}
 const saveTxt=()=>'Enregistré dans ton compte ('+(me?me.email:'')+') : tu retrouves tes données sur tous tes appareils.';
 const loadScript=u=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.append(s)});
-const AUTHERR={'auth/invalid-credential':'Email ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet email.','permission-denied':'Ton abonnement n’est pas actif. Contacte DentonStock.','auth/email-already-in-use':'Un compte existe déjà avec cet email : clique sur « Se connecter ».','auth/weak-password':'Mot de passe trop simple ou trop court. Choisis-en un autre.','auth/invalid-email':'Email invalide.','auth/missing-password':'Entre ton mot de passe.','auth/too-many-requests':'Trop d’essais. Attends quelques minutes.','auth/network-request-failed':'Pas de connexion Internet.'};
+const AUTHERR={'auth/invalid-credential':'Email ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet email.','permission-denied':'Ton abonnement n’est pas actif. Contacte DentonStock.','auth/email-already-in-use':'Un compte existe déjà avec cet email : clique sur « Se connecter ».','auth/weak-password':'Mot de passe trop simple ou trop court. Choisis-en un autre.','auth/invalid-email':'Email invalide.','auth/missing-password':'Entre ton mot de passe.','auth/too-many-requests':'Trop d’essais. Attends quelques minutes.','auth/network-request-failed':'Pas de connexion Internet.'};
 const authErr=e=>AUTHERR[e&&e.code]||'Erreur : '+((e&&e.message)||'réessaie.');
-let lastMsg='',typed='';function authView(msg,neuf){$('authNew').hidden=!neuf;$('authLogin').hidden=$('authIntro').hidden=!!neuf;$('who').hidden=true;$('auth').hidden=false;$('authMsg').textContent=msg||''}
+let lastMsg='',typed='';
+addEventListener('pointerdown',()=>{document.documentElement.dataset.souris=''},true);
+addEventListener('keydown',e=>{if(e.key==='Tab')delete document.documentElement.dataset.souris},true);function authView(msg,neuf){$('authNew').hidden=!neuf;$('authLogin').hidden=$('authIntro').hidden=!!neuf;$('who').hidden=true;$('auth').hidden=false;$('authMsg').textContent=msg||''}
 async function fbStart(){
   authView('Chargement…');
   try{for(const n of ['app','auth','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${n}-compat.js`)}
@@ -461,7 +468,7 @@ $('authNew').addEventListener('submit',async e=>{e.preventDefault();const f=e.ta
   catch(err){if(err&&err.code==='auth/requires-recent-login'){lastMsg='Pour changer ton mot de passe, reconnecte-toi d’abord avec le mot de passe provisoire.';await fb.auth.signOut()}else say(authErr(err))}
   finally{b.disabled=false}});
 $('newOut').addEventListener('click',()=>{typed='';fb.auth.signOut()});
-$('forgot').addEventListener('click',async()=>{const em=$('authLogin').em.value.trim();if(!em){$('authMsg').textContent='Écris d’abord ton email, puis clique sur « Mot de passe oublié ? ».';return}
+$('forgot').addEventListener('click',async()=>{const em=$('authLogin').em.value.trim();if(!em){$('authMsg').textContent='Écris d’abord ton email, puis clique sur « Mot de passe oublié ? ».';return}
   try{await fb.auth.sendPasswordResetEmail(em);$('authMsg').textContent='Email envoyé : regarde ta boîte mail (et les spams).'}catch(err){$('authMsg').textContent=authErr(err)}});
 $('logoutBtn').addEventListener('click',async()=>{clearTimeout(saveT);
   if(cab){const c=cab;try{await Promise.race([(async()=>{const d=(await c.ref.get()).data()||{};await c.ref.set({state:JSON.parse(JSON.stringify(S)),writer:CLIENT,devices:(d.devices||[]).filter(x=>x!==DEV)},{merge:true})})(),new Promise(k=>setTimeout(k,3000))])}catch(e){}}
@@ -481,7 +488,7 @@ const invTTC=f=>f.ttc||invHT(f)+(f.tva||invHT(f)*0.2);
 const late=f=>!f.paye&&f.ech&&f.ech<today();
 
 /* ---------- codes-barres ---------- */
-/* Douchette réglée en clavier américain sur un ordinateur français : « &é"' » au lieu de « 1234 ». On remet les bons caractères. */
+/* Douchette réglée en clavier américain sur un ordinateur français : « &é"' » au lieu de « 1234 ». On remet les bons caractères. */
 const AZ={'&':'1','é':'2','"':'3',"'":'4','(':'5','-':'6','§':'6','è':'7','_':'8','ç':'9','à':'0',')':'-',
   a:'q',q:'a',z:'w',w:'z',A:'Q',Q:'A',Z:'W',W:'Z',',':'m','?':'M'};
 function fixKb(s){
@@ -505,7 +512,7 @@ function parseCode(raw){
       else{const e=s.indexOf(GS,i);const v=e<0?s.slice(i):s.slice(i,e);if(ai==='10')out.lot=v;i=e<0?s.length:e}
     }
   }
-  /* codes HIBC (« +… ») : le lot et la date suivent le « / », ils ne doivent pas changer le produit reconnu */
+  /* codes HIBC (« +… ») : le lot et la date suivent le « / », ils ne doivent pas changer le produit reconnu */
   if(/^\+[A-Za-z][A-Za-z0-9]{3}/.test(s)){
     const [a,...rest]=s.split('/');out.key=(rest.length?a:a.slice(0,-1)).toLowerCase();
     const d=rest.join('/').match(/^\$\$3(\d{6})(.*).$/);if(d){out.per=ymd(d[1]);out.lot=d[2]}
@@ -580,7 +587,7 @@ async function startCam(){
     }
   }catch(e){if(cam===me||cam)stopCam();$('scMsg').textContent=camErr(e)}
 }
-const camErr=e=>e&&e.code==='load'?'Le lecteur ne s’est pas chargé. Vérifie Internet et réessaie.':e&&e.name==='NotAllowedError'?'La caméra est bloquée. Autorise-la dans les réglages du navigateur, ou utilise « Photo du code-barres ».':'Pas de caméra disponible ici. Utilise « Photo du code-barres » ou tape les chiffres.';
+const camErr=e=>e&&e.code==='load'?'Le lecteur ne s’est pas chargé. Vérifie Internet et réessaie.':e&&e.name==='NotAllowedError'?'La caméra est bloquée. Autorise-la dans les réglages du navigateur, ou utilise « Photo du code-barres ».':'Pas de caméra disponible ici. Utilise « Photo du code-barres » ou tape les chiffres.';
 
 /* ---------- rendu ---------- */
 function kpis(){
@@ -617,18 +624,18 @@ function comp(){
   const vs=[...new Set(S.items.flatMap(it=>(it.o||[]).map(o=>o.v)))].sort(),cv=$('cv').value;
   $('cv').innerHTML='<option value="">Tous les fournisseurs</option>'+vs.map(v=>`<option ${v===cv?'selected':''}>${esc(v)}</option>`).join('');
   const list=S.items.filter(it=>!q||it.n.toLowerCase().includes(q));
-  if(!list.length){$('compT').innerHTML=`<div class="card empty">${S.items.length?'Aucun produit trouvé.':'Ajoute d’abord des produits dans « Stock ».'}</div>`;return}
+  if(!list.length){$('compT').innerHTML=`<div class="card empty">${S.items.length?'Aucun produit trouvé.':'Ajoute d’abord des produits dans « Stock ».'}</div>`;return}
   $('compT').innerHTML=list.map(it=>{
     const b=best(it);
     const os=(it.o||[]).map((o,i)=>({o,i})).filter(x=>!cv||x.o.v===cv).sort((x,y)=>ht(x.o)-ht(y.o));
     const vals=os.map(x=>ht(x.o));const gap=vals.length>1?vals[vals.length-1]-vals[0]:0;
     return `<div class="card"><h2 style="font-size:17px;margin:0">${esc(it.n)}</h2><p class="sub" style="margin:2px 0 6px">${os.length} offre${os.length>1?'s':''}${gap?` · écart ${eur(gap)} HT`:''}</p>`+
     (os.length?os.map(({o,i})=>{const u=safeUrl(o.u);return `<div class="offer ${i===b?'win':''}"><div><b>${esc(o.v)}</b>${i===b?'<span class="badge">Meilleur prix</span>':''}<div class="sub">${esc(o.d)}</div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Voir sur le site ↗</a>`:''}</div>
-      <div style="text-align:right"><div class="pr">${eur(o.p)} <span class="sub">${o.t==='?'?'':esc(o.t)}</span></div><button data-a="c" data-id="${it.id}" data-o="${i}">Ajouter</button></div></div>`}).join(''):'<p class="sub">Pas encore de prix. Ajoute une offre avec « Modifier ».</p>')+'</div>'}).join('');
+      <div style="text-align:right"><div class="pr">${eur(o.p)} <span class="sub">${o.t==='?'?'':esc(o.t)}</span></div><button data-a="c" data-id="${it.id}" data-o="${i}">Ajouter</button></div></div>`}).join(''):'<p class="sub">Pas encore de prix. Ajoute une offre avec « Modifier ».</p>')+'</div>'}).join('');
 }
 function prev(){
   const rows=[...S.items].sort((a,b)=>daysLeft(a)-daysLeft(b));
-  if(!rows.length){$('prevT').innerHTML='<div class="card empty">Ajoute d’abord des produits dans « Stock ».</div>';return}
+  if(!rows.length){$('prevT').innerHTML='<div class="card empty">Ajoute d’abord des produits dans « Stock ».</div>';return}
   $('prevT').innerHTML=`<p class="sub">Calcul : consommation par jour × nombre de jours + seuil de sécurité − stock actuel.</p><table class="stack"><thead><tr><th>Produit</th><th class="num">Conso / sem.</th><th class="num">Jours restants</th><th>Rupture prévue</th><th class="num">À commander</th><th></th></tr></thead><tbody>`+rows.map(it=>{
     const dl=daysLeft(it);const s=sugg(it);
     return `<tr class="${dl<14?'low':''}"><td>${esc(it.n)}</td><td class="num">${it.w}</td><td class="num">${dl===Infinity?'∞':dl+' j'}</td><td>${dl===Infinity?'—':fdate(addDays(dl))}</td><td class="num"><b>${s}</b></td><td>${s&&best(it)>=0?`<button data-a="s" data-id="${it.id}">Ajouter</button>`:''}</td></tr>`}).join('')+'</tbody></table>';
@@ -636,7 +643,7 @@ function prev(){
 function cartLines(){return S.cart.map(c=>({c,it:S.items.find(i=>i.id===c.id)})).filter(x=>x.it&&x.it.o&&x.it.o[x.c.o])}
 function cmd(){
   const lines=cartLines();
-  if(!lines.length){$('cartT').innerHTML='<div class="card empty">La commande est vide. Ajoute des produits depuis « Comparer » ou « Prévoir ».</div>';$('tot').textContent=eur(0);$('eco').textContent='';return}
+  if(!lines.length){$('cartT').innerHTML='<div class="card empty">La commande est vide. Ajoute des produits depuis « Comparer » ou « Prévoir ».</div>';$('tot').textContent=eur(0);$('eco').textContent='';return}
   let tot=0,worst=0;
   $('cartT').innerHTML=`<table class="stack"><thead><tr><th>Produit</th><th>Vendeur</th><th class="num">Qté</th><th class="num">Sous-total HT</th><th></th></tr></thead><tbody>`+lines.map(({c,it})=>{
     const pr=ht(it.o[c.o]);tot+=pr*c.k;worst+=Math.max(...it.o.map(ht))*c.k;
@@ -655,7 +662,7 @@ function fact(){
   <div class="card"><span class="sub">Achats en ${y}</span><b>${eur(year)}</b><span class="sub">HT</span></div>`;
   const fl=$('fFilter').value,q=$('fq').value.trim().toLowerCase();
   const rows=[...S.fact].filter(f=>(!fl||(fl==='due'?!f.paye:f.paye))&&(!q||(f.f+' '+f.num).toLowerCase().includes(q))).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
-  if(!rows.length){$('factT').innerHTML=`<div class="card empty">${S.fact.length?'Aucune facture ne correspond.':'Pas encore de facture. Clique sur « + Facture à la main », ou reçois une commande : la facture se crée toute seule.'}</div>`;return}
+  if(!rows.length){$('factT').innerHTML=`<div class="card empty">${S.fact.length?'Aucune facture ne correspond.':'Pas encore de facture. Clique sur « + Facture à la main », ou reçois une commande : la facture se crée toute seule.'}</div>`;return}
   $('factT').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Fournisseur</th><th>N°</th><th class="num">Total TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead><tbody>`+rows.map(f=>`<tr>
    <td>${fdate(f.d)}</td><td><b>${esc(f.f)}</b><div class="sub">${f.lignes.length} ligne${f.lignes.length>1?'s':''}${f.src==='commande'?' · depuis une commande':''}</div></td><td>${esc(f.num)||'<span class="sub">à compléter</span>'}</td>
    <td class="num"><b>${eur(invTTC(f))}</b></td><td>${fdate(f.ech)}</td>
@@ -685,20 +692,20 @@ function param(force){
   const f=$('pdef');for(const k of ['s','w','days','ech'])if(f[k]!==a)f[k].value=S.cfg[k];
 }
 function addTo(l,v){v=v.trim();if(!v)return false;const all=LISTS[l].all();
-  if(same(all,v)){toast('« '+v+' » existe déjà');return false}
+  if(same(all,v)){toast('« '+v+' » existe déjà');return false}
   if(l==='locs'&&ess()&&all.length>=MAXLOC){toast('Offre Essentiel : '+MAXLOC+' emplacements maximum');return false}
   S.cfg[l]=uniq([...S.cfg[l],v]);save();render();return true}
 $('param').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const box=b.closest('[data-l]');if(!box)return;const l=box.dataset.l;
   if(b.dataset.add!==undefined)addTo(l,b.dataset.add);
   if(b.dataset.del!==undefined){const v=b.dataset.del,k=LISTS[l].k,n=k?S.items.filter(i=>i[k]===v).length:0;
-    if(n){toast(`${n} produit${n>1?'s utilisent':' utilise'} « ${v} » : change-le${n>1?'s':''} d’abord`);return}
+    if(n){toast(`${n} produit${n>1?'s utilisent':' utilise'} « ${v} » : change-le${n>1?'s':''} d’abord`);return}
     S.cfg[l]=S.cfg[l].filter(x=>x!==v);save();render();toast('Supprimé')}});
 $('param').addEventListener('submit',e=>{e.preventDefault();const box=e.target.closest('[data-l]');if(!box)return;const i=e.target.querySelector('input');if(addTo(box.dataset.l,i.value))i.value='';i.focus()});
 $('param').addEventListener('change',e=>{const el=e.target;
   if(el.form===$('pdef')){if(!el.checkValidity()||el.value===''){el.value=S.cfg[el.name];toast('Chiffre pas valable');return}S.cfg[el.name]=+el.value;save();render();toast('Préréglage enregistré');return}
   const old=el.dataset.v;if(old===undefined)return;const l=el.closest('[data-l]').dataset.l,{all,k}=LISTS[l],v=el.value.trim();
   if(!v||v===old){el.value=old;return}
-  if(same(all().filter(x=>x!==old),v)){toast('« '+v+' » existe déjà');el.value=old;return}
+  if(same(all().filter(x=>x!==old),v)){toast('« '+v+' » existe déjà');el.value=old;return}
   S.cfg[l]=uniq([...S.cfg[l].filter(x=>x!==old),v]);if(k)S.items.forEach(i=>{if(i[k]===old)i[k]=v});
   save();render();param(true);toast('Renommé')});
 $('wipe').addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input');
@@ -970,7 +977,7 @@ $('scanOpen').addEventListener('click',openScan);
 $('scClose').addEventListener('click',()=>$('scan').close());
 $('scan').addEventListener('close',stopCam);
 $('camBtn').addEventListener('click',()=>{if(cam){stopCam();$('scMsg').textContent=''}else startCam()});
-/* Une douchette tape très vite. On valide seul si elle n'envoie pas « Entrée », et on l'écoute même si le curseur est ailleurs. */
+/* Une douchette tape très vite. On valide seul si elle n'envoie pas « Entrée », et on l'écoute même si le curseur est ailleurs. */
 let kb={s:'',t0:0,t:0,h:null};
 const fast=()=>kb.s.length>=6&&(kb.t-kb.t0)/(kb.s.length-1)<45;
 document.addEventListener('keydown',e=>{
@@ -1008,7 +1015,7 @@ function applyScan(it,c,isNew){
     ${isNew&&allLocs().length?`<label style="margin:6px 0">Où le ranger ?<select id="scLoc"><option value="">Plus tard</option>${allLocs().map(l=>`<option>${esc(l)}</option>`).join('')}</select></label>`:''}
     ${c.lot||c.per?`<p class="sub" style="margin:2px 0 0">${[c.lot?'Lot '+esc(c.lot):'',c.per?'périme le '+fdate(c.per):''].filter(Boolean).join(' · ')}</p>`:''}
     <div class="row" style="justify-content:flex-start"><button id="scUndo">Annuler (erreur)</button><button id="scEdit2">Modifier la fiche</button></div></div>`
-    :`<div class="done out"><b class="mv">${esc(it.n)} : le stock est déjà à 0</b><p class="sub" style="margin:4px 0 0">Rien n’a été retiré. Corrige le stock avec « Modifier la fiche ».</p><div class="row" style="justify-content:flex-start"><button id="scEdit2">Modifier la fiche</button></div></div>`;
+    :`<div class="done out"><b class="mv">${esc(it.n)} : le stock est déjà à 0</b><p class="sub" style="margin:4px 0 0">Rien n’a été retiré. Corrige le stock avec « Modifier la fiche ».</p><div class="row" style="justify-content:flex-start"><button id="scEdit2">Modifier la fiche</button></div></div>`;
   if($('scLoc'))$('scLoc').onchange=e=>{it.e=e.target.value;save();render();toast('Rangé : '+(it.e||'plus tard'));$('scIn').focus()};
   if(m)$('scUndo').onclick=()=>{undoMove(m);if(isNew)S.items=S.items.filter(x=>x!==it);save();render();recent();$('scFound').innerHTML='<p class="sub">Mouvement annulé.</p>';$('scIn').focus()};
   $('scEdit2').onclick=()=>{$('scan').close();openDlg(it)};
